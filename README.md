@@ -71,3 +71,7 @@ node scripts/kit.mjs bake out --from examples
 ```
 
 Then open `out/index.html`. Add `--side-view` to see them from the side.
+
+## License
+
+[MIT](LICENSE). Use it, change it and share it, as long as the license text stays with it.
