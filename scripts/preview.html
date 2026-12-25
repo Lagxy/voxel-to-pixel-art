@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Block art preview</title>
+<style>
+  :root { color-scheme: dark; --back: #1c1a28; --tile: #2a2a3c; --line: #4c4a62; --text: #e4ecf0; --soft: #a9b2c4; --mark: #e6b44a }
+  [hidden] { display: none !important }
+  * { box-sizing: border-box } body { margin: 0; background: var(--back); color: var(--text); font: 16px/1.5 system-ui, sans-serif }
+  header { position: sticky; top: 0; z-index: 1; display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; padding: 12px 16px; background: var(--back); border-bottom: 1px solid var(--line) }
+  #moves, #play { display: flex; flex-wrap: wrap; gap: 8px } label { display: flex; gap: 8px; align-items: center; color: var(--soft) }
+  button, select { min-height: 40px; padding: 0 14px; border: 1px solid var(--line); border-radius: 6px; background: var(--tile); color: var(--text); font: inherit; cursor: pointer }
+  button[aria-pressed=true] { background: var(--mark); border-color: var(--mark); color: #1c1a28 } :focus-visible { outline: 2px solid var(--mark); outline-offset: 2px }
+  main { display: flex; flex-wrap: wrap; gap: 12px; padding: 16px } figure { margin: 0; padding: 8px 8px 12px; border-radius: 8px; background: var(--tile); max-width: 100% }
+  canvas { display: block; max-width: 100%; margin: auto; image-rendering: pixelated } figcaption { width: 0; min-width: 100%; text-align: center } small { display: block; color: var(--soft) }
+</style>
+<header>
+  <div id="moves" role="group" aria-label="Movement"></div>
+  <div id="play" role="group" aria-label="Playing"><button id="stop">Stop</button><button id="back" aria-label="One drawing back">◀</button><button id="on" aria-label="One drawing on">▶</button></div>
+  <label>Speed <select id="speed"><option value="1">normal<option value=".5">half<option value=".25">quarter</select></label>
+  <label>Size <select id="size"><option>1<option>2<option selected>3<option>4<option>6</select></label>
+  <label id="looks">Look <select id="look"></select></label>
+</header>
+<main></main>
+<script src="clips.js"></script>
+<script>
+const $ = id => document.getElementById(id), make = (tag, up, text = '') => { const e = document.createElement(tag); e.textContent = text; up.append(e); return e; };
+const things = Object.entries(CLIPS).map(([name, c]) => {
+  const box = make('figure', document.querySelector('main')), canvas = make('canvas', box), text = make('figcaption', box, name), start = {}; let n = 0;
+  canvas.width = canvas.height = c.cell; canvas.setAttribute('role', 'img'); canvas.setAttribute('aria-label', name);
+  for (const [k, ms] of Object.entries(c.ms)) { start[k] = n; n += ms.length; }
+  return { ...c, name, canvas, pen: canvas.getContext('2d'), note: make('small', text), start, art: c.files.map(src => Object.assign(new Image(), { src })) };
+});
+const moves = [...new Set(things.flatMap(t => Object.keys(t.ms)))], many = Math.max(...things.map(t => t.files.length));
+let move = moves[0], still = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : null, clock = 0, last = 0;
+for (let i = 1; i <= many; i++) make('option', $('look'), i); $('looks').hidden = many < 2;
+const buttons = moves.map(k => { const b = make('button', $('moves'), k); b.onclick = () => { move = k; clock = 0; if (still !== null) still = 0; mark(); }; return b; });
+function mark() { buttons.forEach((b, i) => b.setAttribute('aria-pressed', moves[i] === move)); $('stop').textContent = still === null ? 'Stop' : 'Play'; for (const t of things) t.canvas.style.width = t.cell * $('size').value + 'px'; }
+$('stop').onclick = () => { still = still === null ? 0 : null; clock = 0; mark(); };
+const turn = by => () => { still = still === null ? 0 : still + by; mark(); }; $('on').onclick = turn(1); $('back').onclick = turn(-1); $('size').onchange = mark;
+// Idle and run go round. Everything else plays once, then the stance shows for a moment; who has fallen stays down.
+function now(t) {
+  const k = t.ms[move] ? move : Object.keys(t.ms)[0], ms = t.ms[k];
+  if (still !== null) { const f = (still % ms.length + ms.length) % ms.length; return [k, f, `drawing ${f}, ${ms[f]} ms${k === 'attack' && f === t.hit ? ', the blow' : ''}`]; }
+  const sum = ms.reduce((a, b) => a + b, 0), rest = k === 'idle' || k === 'run' ? 0 : 700; let at = clock % (sum + rest);
+  if (at >= sum) return k === 'attack' || k === 'hurt' ? [Object.keys(t.ms)[0], 0, ''] : [k, ms.length - 1, ''];
+  let f = 0; while (at >= ms[f]) at -= ms[f++]; return [k, f, ''];
+}
+function draw(time) {
+  clock += Math.min(100, time - last) * $('speed').value; last = time;
+  for (const t of things) {
+    const [k, f, text] = now(t), art = t.art[Math.min(t.art.length - 1, $('look').selectedIndex)], L = t.cell, pen = t.pen;
+    pen.clearRect(0, 0, L, L); pen.fillStyle = '#4c4a62'; pen.fillRect(0, t.foot + 1, L, 1);
+    // The ground passes at the speed of the run, so a sliding foot shows.
+    if (k === 'run' && t.pace) for (let x = -8; x < L + 8; x += 8) { const by = (still === null ? clock : t.ms.run.slice(0, f).reduce((a, b) => a + b, 0)) / 1000 * t.pace % 8; pen.fillRect(Math.round(x + (t.flip ? by : -by)), t.foot + 2, 3, 1); }
+    if (art.complete && art.naturalWidth) pen.drawImage(art, (t.start[k] + f) * L, 0, L, L, 0, 0, L, L);
+    const note = text || (move === 'attack' && t.does) || ''; if (t.note.textContent !== note) t.note.textContent = note;
+  }
+  requestAnimationFrame(draw);
+}
+mark(); requestAnimationFrame(draw);
+</script>
+</html>

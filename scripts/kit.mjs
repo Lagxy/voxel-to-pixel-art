@@ -1,0 +1,76 @@
+// The tool. Needs Node 18 or newer and nothing else.
+//   node kit.mjs sheet out.png 4 Goblin Chest        every drawing, one movement in a row
+//   node kit.mjs zoom  out.png 8 Goblin idle:0 attack:4   single drawings, large
+//   node kit.mjs board out.png 3                      stance, wind-up, blow and after it, for everybody
+//   node kit.mjs check                                cut-off edges, feet, loops
+//   node kit.mjs bake  out                            sheets, clips.js and a page that plays them
+// --from folder: where the things are defined (default: things). --clips idle,run: only these movements.
+// --share 0/4: a quarter of the work, so that four can run side by side.
+import fs from 'node:fs';
+import vm from 'node:vm';
+import zlib from 'node:zlib';
+const args = process.argv.slice(2), opt = name => { const i = args.indexOf('--' + name); return i < 0 ? '' : args.splice(i, 2)[1]; };
+const from = opt('from') || 'things', only = opt('clips').split(',').filter(Boolean), [part, parts] = (opt('share') || '0/1').split('/').map(Number), [command, ...rest] = args;
+if (!command) { console.log(fs.readFileSync(new URL(import.meta.url), 'utf8').split('\n').filter(l => l.startsWith('//')).slice(0, 9).join('\n')); process.exit(); }
+if (!fs.existsSync(from)) { console.log(`There is no folder "${from}" here. Write your first thing into things/<name>.js, or name a folder with --from.`); process.exit(1); }
+// The engine and the things share one scope, like script tags on a page, and an error names its file and line.
+for (const f of [new URL('engine.js', import.meta.url), ...fs.readdirSync(from).filter(f => f.endsWith('.js')).sort().map(f => `${from}/${f}`)]) vm.runInThisContext(fs.readFileSync(f, 'utf8'), { filename: f.pathname || f });
+const K = vm.runInThisContext('({ CAST, LETTERS, SS, clipsOf, sprite, frame, footOf, settle, raster, mul, moved })');
+const mine = K.CAST.filter((_, i) => i % parts === part), draw = (c, k, f, look) => K.sprite(c, K.frame(c, k, f), look), slug = n => n.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+const find = n => K.CAST.find(c => c.name === n) || (() => { throw Error(`no "${n}" in ${from}; there are: ${K.CAST.map(c => c.name).join(', ')}`); })();
+
+function png(file, W, H, px) {
+  const chunk = (t, d) => { const b = Buffer.concat([Buffer.from(t), d]), o = Buffer.alloc(8); o.writeUInt32BE(d.length); o.writeUInt32BE(zlib.crc32 ? zlib.crc32(b) : crc(b), 4); return Buffer.concat([o.subarray(0, 4), b, o.subarray(4)]); };
+  const crc = b => { let c = -1; for (const v of b) { c ^= v; for (let i = 0; i < 8; i++) c = c >>> 1 ^ (c & 1 ? 0xedb88320 : 0); } return ~c >>> 0; };
+  const raw = Buffer.alloc((W * 4 + 1) * H), head = Buffer.alloc(13); head.writeUInt32BE(W, 0); head.writeUInt32BE(H, 4); head[8] = 8; head[9] = 6;
+  for (let y = 0; y < H; y++) Buffer.from(px.buffer, y * W * 4, W * 4).copy(raw, y * (W * 4 + 1) + 1);
+  fs.writeFileSync(file, Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', head), chunk('IDAT', zlib.deflateSync(raw, { level: 9 })), chunk('IEND', Buffer.alloc(0))]));
+}
+// rows of drawings, enlarged, on a dark ground
+function board(file, rows, z) {
+  const tall = rows.map(r => Math.max(...r.map(q => q.L))), W = Math.max(...rows.map(r => r.reduce((n, q) => n + q.L, 0))) * z, H = tall.reduce((a, b) => a + b, 0) * z, px = new Uint8ClampedArray(W * H * 4);
+  for (let i = 0; i < W * H; i++) px.set([42, 42, 60, 255], i * 4);
+  let Y = 0; rows.forEach((r, j) => { let X = 0; for (const { L, s } of r) { for (let y = 0; y < L * z; y++) for (let x = 0; x < L * z; x++) { const k = ((y / z | 0) * L + (x / z | 0)) * 4; if (s[k + 3]) px.set(s.subarray(k, k + 4), ((Y + y + (tall[j] - L) * z) * W + X + x) * 4); } X += L * z; } Y += tall[j] * z; });
+  png(file, W, H, px); console.log(`${file}: ${W} x ${H}`);
+}
+const box = (px, L) => { let x0 = L, x1 = -1, y0 = L, y1 = -1; for (let k = 0; k < L * L; k++) if (px[k * 4 + 3]) { const x = k % L, y = k / L | 0; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); } return [x0, x1, y0, y1]; };
+
+const POSE = 'feet palms arc ground touch on slideR slideL cut by burst dust flare'.split(' '), TURNS = 'r t w s k g x y z loose rest'.split(' '), HELPED = 'root chest head hat cape tail skirt armR armL foreR foreL legR legL shinR shinL held off'.split(' ');
+function check(c) {
+  const notes = [], L = c.cell, foot = K.footOf(c), clips = K.clipsOf(c), px = {}; let n = 0;
+  for (const [k, ms] of Object.entries(clips)) px[k] = ms.map((_, f) => { n++; const s = draw(c, k, f), [x0, x1, y0, y1] = box(s, L); if (x1 < 0) notes.push(`${k}:${f} is empty`); else { if (x0 <= 0 || y0 <= 0 || x1 >= L - 1 || y1 >= L - 1) notes.push(`${k}:${f} is cut off at the edge of the picture`); if (y1 > foot + 2) notes.push(`${k}:${f} hangs ${y1 - foot} rows below the ground`); } return s; });
+  // Names nobody reads are typing mistakes. Helpers such as breath() also move hat, cape and the like where there are none.
+  const names = new Set([...Object.keys(c.joints), ...POSE, ...HELPED]), odd = new Set();
+  for (const [k, ms] of Object.entries(clips)) ms.forEach((_, f) => { for (const [j, v] of Object.entries(c.poses[k](f))) { if (!names.has(j)) odd.add(`${k}: "${j}" is neither a joint nor a pose key`); else if ((c.joints[j] || HELPED.includes(j)) && v) for (const q in v) if (!TURNS.includes(q)) odd.add(`${k}: ${j}.${q} is no way to move a joint`); } });
+  notes.push(...odd);
+  // An endless movement must close: the step from the last drawing to the first is no bigger than the others.
+  for (const k of ['idle', 'run']) if (px[k]?.length > 2) { const step = px[k].map((a, f) => { const b = px[k][(f + 1) % px[k].length]; let d = 0; for (let i = 0; i < a.length; i += 4) if (a[i] !== b[i] || a[i + 1] !== b[i + 1] || a[i + 3] !== b[i + 3]) d++; return d; }); if (step.at(-1) > Math.max(...step.slice(0, -1)) * 1.25) notes.push(`${k} jolts when it starts again`); }
+  if (clips.run && !c.pace) notes.push('run has no pace, so nobody knows how fast the ground passes');
+  // A foot on the ground must push backward, as fast as the ground passes. hands: other joints that walk. hops, floats: no steps.
+  if (clips.run && !c.hops && !c.floats) {
+    const front = c.yaw > 0, ms = clips.run, feet = [...new Set(c.parts.map(p => p.j).filter(j => /^(shin|foot|frs|fls|brs|bls)/.test(j) || c.hands?.includes(j)))].filter(j => !(j.startsWith('shin') && c.joints['foot' + j.slice(4)]));
+    for (const j of feet) {
+      const all = c.parts.filter(p => p.j === j && !p.when).flatMap(p => p.hull.map(v => K.moved(p.set, v))), low = Math.min(...all.map(v => v[1])), sole = all.filter(v => v[1] < low + 1.5), mid = c.hands?.includes(j) ? c.joints[j][1] : [0, 1, 2].map(i => sole.reduce((s, v) => s + v[i], 0) / sole.length);
+      const at = ms.map((_, f) => K.moved(K.settle(c, c.poses.run(f))[1][j], mid)).map(q => [front ? q[2] : q[0], q[1]]), lift = Math.max(...at.map(q => q[1])) - Math.min(...at.map(q => q[1])), reach = Math.max(...at.map(q => q[0])) - Math.min(...at.map(q => q[0]));
+      let area = 0; const speed = []; at.forEach((a, f) => { const b = at[(f + 1) % at.length]; area += (a[0] * b[1] - b[0] * a[1]) / 2; if (Math.max(a[1], b[1]) < Math.min(...at.map(q => q[1])) + .3 && b[0] < a[0]) speed.push((a[0] - b[0]) / ms[f] * 1000); });
+      if (area > -.12 * reach * lift) notes.push(`${j} walks backward or only shuffles`); else if (c.pace && speed.length && Math.abs(Math.max(...speed) / c.pace - 1) > .15) notes.push(`${j} slides: it moves ${Math.max(...speed).toFixed(0)}, the ground ${c.pace.toFixed(0)} blocks a second`);
+    }
+  }
+  console.log(`${c.name}: ${n} drawings` + (notes.length ? '\n  ' + notes.join('\n  ') : ', fine')); return notes.length;
+}
+
+if (command === 'sheet') { const [file, z, ...names] = rest; board(file, (names.length ? names.map(find) : mine).flatMap(c => Object.entries(K.clipsOf(c)).filter(([k]) => !only.length || only.includes(k)).map(([k, ms]) => ms.map((_, f) => ({ L: c.cell, s: draw(c, k, f) })))), +z || 4); }
+else if (command === 'zoom') { const [file, z, name, ...picks] = rest, c = find(name); board(file, [picks.map(p => { const [k, f] = p.split(':'); return { L: c.cell, s: draw(c, k, +f) }; })], +z || 8); }
+else if (command === 'board') { const [file, z] = rest, four = mine.filter(c => c.poses.attack).map(c => { const hit = c.hit ?? 4, n = K.clipsOf(c).attack.length; return [['idle', 0], ['attack', Math.max(0, hit - 2)], ['attack', hit], ['attack', Math.min(n - 1, hit + 1)]].map(([k, f]) => ({ L: c.cell, s: draw(c, k, f) })); }), rows = []; for (const cell of [...new Set(four.map(r => r[0].L))]) { const same = four.filter(r => r[0].L === cell), wide = cell > 64 ? 2 : 3; for (let i = 0; i < same.length; i += wide) rows.push(same.slice(i, i + wide).flat()); } board(file, rows, +z || 3); }
+else if (command === 'check') { const bad = mine.reduce((n, c) => n + (check(c) ? 1 : 0), 0); console.log(bad ? `${bad} with notes` : 'all fine'); process.exitCode = bad ? 1 : 0; }
+else if (command === 'bake') {
+  const out = rest[0] || 'out', list = {}; fs.mkdirSync(out, { recursive: true });
+  for (const c of K.CAST) {
+    const L = c.cell, clips = K.clipsOf(c), names = (c.looks || [c.look]).map((_, i) => slug(c.name) + (c.looks ? `-${i + 1}` : '') + '.png'), front = px => { const [x0, x1] = box(px, L); return c.flip ? L / 2 - x0 : x1 + 1 - L / 2; };
+    if (mine.includes(c)) (c.looks || [c.look]).forEach((look, i) => { const all = Object.entries(clips).flatMap(([k, ms]) => ms.map((_, f) => draw(c, k, f, look))), W = L * all.length, px = new Uint8ClampedArray(W * L * 4); all.forEach((s, n) => { for (let y = 0; y < L; y++) px.set(s.subarray(y * L * 4, (y + 1) * L * 4), (y * W + n * L) * 4); }); png(`${out}/${names[i]}`, W, L, px); });
+    list[c.name] = { ...(c.does ? { does: c.does } : {}), files: names, cell: L, foot: K.footOf(c), flip: !!c.flip, ms: clips, ...(clips.attack ? { hit: c.hit ?? 4, reach: front(draw(c, 'attack', c.hit ?? 4)) } : {}), body: front(draw(c, Object.keys(clips)[0], 0)), ...(c.pace ? { pace: +(c.pace * (c.yaw < 0 ? Math.cos(c.yaw) : 1)).toFixed(1) } : {}) };
+  }
+  if (part === 0) { fs.writeFileSync(`${out}/clips.js`, '// does: the attack in words. files: the sheets (one per look), all drawings in one row, in the order of ms. cell: size of one drawing. foot: the row the soles stand on. flip: faces left.\n// ms: how long each drawing shows. hit: the drawing of attack on which the blow lands. pace: ground speed of run, pixels a second at size 1. reach, body: how far the blow and the body stick out in front.\nconst CLIPS = ' + JSON.stringify(list, null, 1).replace(/\n\s+(?=[\d\]])/g, ' ').replace(/\[\s+/g, '[') + ';\n'); fs.copyFileSync(new URL('preview.html', import.meta.url), `${out}/index.html`); }
+  console.log(`${out}: ${Object.keys(list).length} things. Open ${out}/index.html`);
+}
+else console.log(`no command "${command}"`);
