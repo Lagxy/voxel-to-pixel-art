@@ -69,7 +69,8 @@ Set the cuts on their joints with `turnedAhead(joint, cut(...))`, heads with `fa
 | `parts` | what hangs on the joints, see below |
 | `poses`, `ms` | `poses.idle(f)` returns the pose of drawing f, `ms.idle` lists how long each one shows. As many times as drawings. Movements may have any name |
 | `hit`, `does` | the drawing of the blow (4), and the attack in words, for the page |
-| `pace` | how fast the ground passes, `pace(STEP, ms)` or a number, blocks a second |
+| `pace` | how fast the ground passes, `pace(STEP, ms)` or a number, blocks a second. One number counts for `run`; `{ walk: pace(AMBLE, 100), drive: 108 }` names the movement. What has a pace goes round without end, and its feet are checked |
+| `loops` | `['swim', 'spin']`: what else goes round without end, on the spot. `idle` and `run` always do. Everything else plays once |
 | `grip` | `{ R: { on: 'held', at: [x, y, z] }, L: ... }` keeps hands on what they hold. `when: 'tag'` only while that tag is on |
 | `free: ['held']` | its place follows the parent, its angle does not: for what hangs or stands upright. `level` does that for `r` alone |
 | `edges` | `[{ j: 'held', from, to, ch, thin }]`, the line that leaves a smear. `thin` 0 to 1: how fast the tail narrows |

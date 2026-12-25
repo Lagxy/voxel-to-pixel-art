@@ -1,6 +1,6 @@
 ---
 name: voxel-to-pixel-art
-description: Makes pixel art of anything by typing it in letters or building it out of small blocks (voxels) in code and rendering the blocks to pixels - people, creatures, animals, plants, objects, vehicles, buildings, icons. Every figure can be turned to any side and comes as a sprite sheet with eight directions, still or moving (idle, run, attack, hurt, fall or whatever movement is asked for), with a page to turn and play it. Everything shares one look, so a whole set matches. Use this whenever someone wants pixel art, a sprite or a sprite sheet, a voxel or isometric-looking character, a pixel animation, an icon, or more pieces in the style of earlier ones, and also when their pixel art looks stiff, flat, inconsistent or holds things the wrong way round, even if they never mention voxels. For a flat view from the side only there is side-view. Not for turning photos into pixels, 3D model files or vector art.
+description: Makes pixel art of anything by typing it in letters or building it out of small blocks (voxels) in code and rendering the blocks to pixels - people, creatures, animals, plants, objects, vehicles, buildings, icons, from today, history or a made-up world. Every figure can be turned to any side and comes as a sprite sheet with eight directions, still or moving (idle, walk, attack, drive, open or whatever movement is asked for), with a page to turn and play it. Everything shares one look, so a whole set matches. Use this whenever someone wants pixel art, a sprite or a sprite sheet, a voxel or isometric-looking character, a pixel animation, an icon, or more pieces in the style of earlier ones, and also when their pixel art looks stiff, flat, inconsistent or holds things the wrong way round, even if they never mention voxels. For a flat view from the side only there is side-view. Not for turning photos into pixels, 3D model files or vector art.
 compatibility: Needs Node.js 18 or newer (no packages) and a way to look at rendered PNG files.
 ---
 
@@ -16,7 +16,7 @@ The other half of the work is looking. Numbers that seem right often give a figu
 |---|---|---|
 | `assets/look.png` | the look and the quality to reach | before you start |
 | `references/reference.md` | every block call, field, pose key and helper the engine knows | before you write your first thing |
-| `examples/` | 16 finished things, one file each | read the one nearest to your thing, see "Where to start" |
+| `examples/` | 19 finished things, one file each. They show how to build, not what | read the one built like your thing, see "Where to start" |
 | `scripts/kit.mjs` | the tool: pictures, checks, finished sheets | all the time |
 | `scripts/engine.js` | blocks, bones, drawing, movement helpers | only when the reference leaves a question open |
 | `side-view/SKILL.md` | the same from the side, with a command of its own | when everything should be seen flat from the side |
@@ -31,7 +31,7 @@ Stand in the work folder and call the tool by its path. It reads your things fro
 node "<skill>/scripts/kit.mjs" zoom   a.png 10 Goblin idle:0 attack:4    single drawings, large
 node "<skill>/scripts/kit.mjs" around a.png 4 Goblin idle:0 attack:4     each drawing from eight sides
 node "<skill>/scripts/kit.mjs" sheet  a.png 4 Goblin --clips attack      every drawing, one movement in a row
-node "<skill>/scripts/kit.mjs" board  a.png 3                            stance, wind-up, blow, after it, for everybody who strikes
+node "<skill>/scripts/kit.mjs" board  a.png 3                            everything side by side: the stance and three drawings of what it does
 node "<skill>/scripts/kit.mjs" check                                     cut-off edges, feet, loops, typing mistakes
 node "<skill>/scripts/kit.mjs" bake   out                                finished sheets and a page to turn and play them
 ```
@@ -44,14 +44,25 @@ node "<skill>/scripts/kit.mjs" bake   out                                finishe
 - One block becomes one pixel, and all things of a set share this scale. A giant is built bigger, never enlarged, or its pixels would be bigger than everybody else's.
 - The top of a block is bright, its front plain, its right side dark. A dark line runs around the figure, and a cream rim around that line, so it stands out from any ground. `--no-rim` leaves the rim out.
 - Small, sturdy figures with big heads. People are 20 to 31 blocks high, and the head takes more than a third of that, so the face can be read. They stand in a picture of 64. Giants are 42 to 63 high in a picture of 128.
-- Everything has one big feature you know it by: a lantern on a staff, antlers, a hair bun, a beard, long ears, a round lid.
+- Everything has one big feature you know it by: antlers, a hair bun, a lantern on a staff, a striped awning, a round lid. The order names it, or the real thing has it. Never invent a prop to get one.
 - Three to five materials each, clear colours, calm areas, few highlights.
 
-For another mood change the colours and the features. Outline, light and the five tones stay.
+These values are for what the order leaves open. **What the order says wins**: tall slim people, another size, other colours, no rim. Only outline, light and the five tones always stay, because they are the engine's.
 
 ## Step by step
 
-**1. Understand the order.** Who or what is it, what does it do, what mood, what is it for? If there are earlier pictures or a project, look at them first: size, colours, which way things face. Fill every gap yourself with the values in this file and say which you took. Ask only when two answers would lead to different art and nothing tells you which.
+**1. Understand the order.** Who or what is it, what does it do, what mood, what is it for? Anything can be ordered: today, history, space, a kitchen, a street. Stay in the world of the order and carry nothing into it from the examples. If there are earlier pictures or a project, look at them first: size, colours, which way things face. A photo or a sketch that comes with the order is the model: take shape, colours and marks from it. Fill every gap yourself with the values in this file and say which you took. Ask only when two answers would lead to different art and nothing tells you which.
+
+Real things are built the way they really are. If you are not sure what something looks like, find out before you draw: search, or ask for a picture.
+
+When the order names somebody:
+
+| Named | Make |
+|---|---|
+| somebody from history or of today, a figure from a myth or an old tale, a character of the user's own | that one, the way history or the tale describes them and not the way a film or game dressed them |
+| a character from somebody else's game, film, comic or book | an original with a name, shape and colours of its own, because that design belongs to others. It is not what was ordered, so **never start it unasked**: say so in one sentence, offer two or three figures in a line each, and wait for the choice |
+
+What the order is about stays in every figure you offer: who it is in plain words, the mood, the kind of thing it holds. Whoever orders a sick king with a great sword is not offered a king with a bell. If a real person or an old tale stands behind the character, offer that one too, as themselves.
 
 **2. Make a list before you draw**, one line per thing: what you know it by, its materials, how it stands, what it holds and which way that faces, how it moves. If several of them strike, read the blows from top to bottom: no two of the same kind. It is far cheaper to notice that here than after drawing.
 
@@ -60,6 +71,7 @@ For another mood change the colours and the features. Outline, light and the fiv
 | Watchman | tall shield, torch | teal cloth, chain, steel, fire | upright; shield before the chest, looks ahead; torch upright in the near hand | steady walk; drives the shield forward |
 | Scholar | hair bun, open book | lilac robe, white hair, paper | upright; book open to the eyes, a hand on each lower corner | slow stroll; turns a page |
 | Boar | bristles, tusks | brown fur, bone | low, on all fours | short quick steps; charges and tosses the head |
+| Delivery van | parcel on its side, high box | cream, brick red, glass, black tyres | on four wheels, looks ahead | drives: the wheels turn, the body bobs |
 
 Show the list and go on.
 
@@ -72,15 +84,15 @@ Show the list and go on.
 - there is no hole at a joint and nothing thinner than a block
 - it holds from all eight sides (`around`): the back is as finished as the front, and both eyes are there
 
-**4. Make it move.** Only what was asked. When nobody says what, figures get idle, run, attack, hurt and fall (peaceful ones idle, run and something they do), and things get what they are for: a chest opens, a mill turns. After each movement render the row. Look at every drawing as a picture of its own, then at the row as one movement. Many viewers shrink pictures wider than about 1500 pixels, so render few rows at a time and `zoom` into single drawings.
+**4. Make it move.** Only what was asked. When nobody says what: whoever fights gets idle, run, attack, hurt and fall; everybody else idle, a walk and one thing they do; things get what they are for: a chest opens, a mill turns, a van drives; and what stands still in life, like a house, is one drawing. Give each movement the name it was ordered by. What covers ground gets its speed, `pace: { walk: pace(STEP, 100) }`. What goes round on the spot is listed, `loops: ['dance']`. All others play once. After each movement render the row. Look at every drawing as a picture of its own, then at the row as one movement. Many viewers shrink pictures wider than about 1500 pixels, so render few rows at a time and `zoom` into single drawings.
 
 **5. Check.** `check` has to say "all fine". Then ask of every movement: Would a healthy body do that? Does it do one job and return to the stance? Can I tell in the hold (drawing 2) what is coming? Does everything stay in the hands and face the right way? Is the face free? And the best question: **what would somebody call this movement who was not told its name?** If a breath of fire looks like a sneeze, it is a sneeze. Look at the widest drawing and at a lying body with `around`, because a side you never looked at is where the faults are. With several things also render `board` and compare them side by side.
 
-**6. Show it and wait.** `bake out` writes the sheets and `out/index.html`. On that page they can turn each thing, pull its blocks apart, retype its letters if it was typed, and see everything play side by side. Give it to the user with two or three sentences: what you made, what you are unsure of. Then stop. Art is a matter of taste, so nothing goes into their project before they say yes. When they name a fault, look for the same fault in everything else and fix it there too.
+**6. Show it and wait.** `bake out` writes the sheets and `out/index.html`. On that page they can turn each thing, pull its blocks apart, retype its letters if it was typed, and see everything play side by side. The page is one file with everything inside, so it works wherever it is opened and can be sent alone. Give it to the user with two or three sentences: what you made, what you are unsure of. Then stop. Art is a matter of taste, so nothing goes into their project before they say yes. When they name a fault, look for the same fault in everything else and fix it there too.
 
 **7. Hand over**, after the yes. See the last section.
 
-Make what was asked and nothing more. Extra movements, effects and variants are ideas to mention, not to build.
+Make what was asked and nothing more. Extra props, movements, effects and variants are ideas to mention, not to build.
 
 ## Type a whole figure
 
@@ -211,6 +223,7 @@ At cell 96 all shifts are twice as big. Whoever shoots or throws from afar moves
 | You make | Start from | Mind |
 |---|---|---|
 | a person, quickly | `examples/lantern-keeper.js`, typed once and cut | the staff belongs to the arm, the lantern hangs from it |
+| somebody of today, whatever they do | `examples/barista.js`, typed once | short hair is a cut of its own; `walk` has its own `pace`; one thing they do |
 | a person made of single parts | `examples/goblin.js`, the shortest one | what it holds is `loose`, the near hand on `grip` |
 | something with a front in the hands | `examples/watchman.js`, `examples/scholar.js` | `facing`; both hands on one thing |
 | a sword, a blow from side to side | `examples/samurai.js`, mostly typed letters | with `r` about 1.5 the blade lies flat and `t` carries it around: .3 behind the body, 1.57 toward the viewer, 3.1 in front, 4.4 on the far side |
@@ -220,11 +233,13 @@ At cell 96 all shifts are twice as big. Whoever shoots or throws from afar moves
 | an archer | `examples/elf-archer.js` | `LONG`, `DRAW`, `SHOT` and `bowLines` do the hard part |
 | an animal on four legs | `examples/boar.js` | `fourLegs`, `lope`, `gallop`. Bigger ones: `fourLegs(2.25)` at cell 96 |
 | something with wings | `examples/raven.js` | typed from the front, wing tips a quarter behind, `floats: true` |
-| something without legs | `examples/slime.js` | squash and stretch with `k`, `hops: true` |
+| something without legs | `examples/slime.js` | squash and stretch with `k`, `hops: true`. What swims or hovers gets `floats: true` and joints of its own that sway one after the other |
 | a giant | `examples/stone-golem.js` | cell 96, all shifts twice as big, longer hold |
+| something that rolls: a car, a cart, a train | `examples/delivery-van.js` | shape by `fill`, sides by `dab` and `mirror`, the front by `front`; wheels on joints beside the body, an eighth of a turn for each drawing |
+| a building, a big tree, furniture | `examples/corner-shop.js` | cell 96 or more, measured from the door. Every side is built like a front and turned to its place with `set` |
 | an object that does something | `examples/chest.js` | one joint for what moves, a movement with its own name |
 | fire, water, light | `examples/campfire.js` | an endless idle: pieces that sway one after the other |
-| an icon, a plant, a house | `examples/potion.js` | one drawing and a fitting `cell` |
+| an icon, food, a small plant | `examples/potion.js` | one drawing and a fitting `cell` |
 
 ## When something looks wrong
 
@@ -261,12 +276,13 @@ At cell 96 all shifts are twice as big. Whoever shoots or throws from afar moves
 | Speckles | two parts fill the same space: hide one with `when`, or make one a block bigger |
 | It is one lump | fewer details, more difference between neighbours, a darker material between the pieces |
 | The face cannot be read | bigger eyes, lighter skin, nothing in front |
-| It reminds you of a known character | change hair, colours and outfit until it does not |
+| It reminds you of a known character | change hair, colours and outfit until it does not. What it is, its mood and the kind of thing it holds stay as ordered |
+| It has something nobody ordered: a bell, a cape, a scar | take it off, unless the real thing has it |
 | An error names a drawing | `ms` and the list of poses differ in length |
 
 ## Hand over
 
-`bake` leaves one PNG per thing (one per look): drawings from left to right, movements in the order of `ms`, and eight rows, one for each side. The first row looks at the viewer, then each is turned an eighth further, over right and away to left. `clips.js` says the rest: `cell`, `foot`, `ms`, `hit`, `pace`, `reach` and `body` (blocks in front of the middle).
+`bake` leaves one PNG per thing (one per look): drawings from left to right, movements in the order of `ms`, and eight rows, one for each side. The first row looks at the viewer, then each is turned an eighth further, over right and away to left. `clips.js` says the rest: `cell`, `foot`, `ms`, `loops` (what goes round without end), `hit`, `pace` (one number for `run`, or one for each movement by name), `reach` and `body` (blocks in front of the middle).
 
 If one picture is all they wanted, `zoom` makes it. If the pictures go into a program:
 
@@ -275,7 +291,7 @@ If one picture is all they wanted, `zoom` makes it. If the pictures go into a pr
 - Show each drawing for its own time, not at a fixed rate. The uneven times are what gives a blow its force.
 - Sound and effect of a blow come at the start of drawing `hit`.
 - Whoever strikes from near must stand so that `reach` meets the body of the target, or the blow hits thin air. Shooters stay where they are.
-- While it runs, move it or the ground by `pace` times the display size, in pixels a second, half of that up and down.
+- While it runs, walks or drives, move it or the ground by `pace` times the display size, in pixels a second, half of that up and down.
 - Take out what the program itself did to make still pictures lively: bobbing, tilting, tumbling. The drawings do that now.
 - Do not mirror, turn or stretch the pictures: the light would change sides. Another side is another row.
 - Follow the rules of their project, and copy only the finished pictures and the times into it.

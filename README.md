@@ -52,7 +52,9 @@ Type a command and say what you want:
 
 Or just say it, without a command: "I need a small pixel art bakery and a baker who carries a tray."
 
-You get a page first, where everything moves and, with the first command, can be turned. After your OK you have one sprite sheet per thing, plus a file with the length of every drawing. Say which movements you want. If you don't, figures get idle, run, attack, hurt and fall, and peaceful ones get something they do instead of the last three.
+You get a page first, where everything moves and, with the first command, can be turned. It is one file, so it opens anywhere and can be sent on its own. After your OK you have one sprite sheet per thing, plus a file with the length of every drawing. Say which movements you want. If you don't, whoever fights gets idle, run, attack, hurt and fall, everybody else gets idle, a walk and something they do, and things do what they are for.
+
+People from history, figures from old tales and your own characters are made as themselves. A character from somebody else's game, film or book becomes an original of the same kind: you are told first, and you choose from two or three ideas before anything is drawn.
 
 ## What is inside
 
@@ -61,7 +63,7 @@ You get a page first, where everything moves and, with the first command, can be
 | `SKILL.md` | the way of working, the rules for shapes, for things held and worn, and for movement, and a table of faults and fixes |
 | `side-view/SKILL.md` | what is different from the side |
 | `references/reference.md` | every block call, field and helper |
-| `examples/` | 16 finished things to start from |
+| `examples/` | 19 finished things to start from |
 | `scripts/` | the engine, the tool and the preview pages |
 
 To look at the examples on your own computer:

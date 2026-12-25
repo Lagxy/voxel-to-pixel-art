@@ -76,7 +76,7 @@
   const clips = () => clipsOf(who), turn = () => +$('turn').value;
   function choose(c, keep) {
     who = c; apart(c); room = roomFor(c); if (!clips()[move]) move = Object.keys(clips())[0];
-    if (!keep) { $('name').textContent = c.name; document.title = c.name; $('turn').value = c.flip ? 35 : 5; $('letters').hidden = !c.typed; $('about').textContent = (c.typed ? 'Typed, one letter for each pixel. The letters are cut into parts, each part becomes blocks, and the blocks are drawn as pixels again' : 'Built from small blocks and drawn as pixels') + ', from every side. Drag to turn.'; if (c.typed) letters(); history.replaceState(null, '', '#' + slug(c.name)); }
+    if (!keep) { $('name').textContent = c.name; document.title = c.name; $('turn').value = c.flip ? 35 : 5; $('letters').hidden = !c.typed; $('about').textContent = (c.typed ? 'Typed, one letter for each pixel. The letters are cut into parts, each part becomes blocks, and the blocks are drawn as pixels again' : 'Built from small blocks and drawn as pixels') + ', from every side. Drag to turn.'; if (c.typed) letters(); try { history.replaceState(null, '', '#' + slug(c.name)); } catch { /* a page shown inside another one may not change its address */ } }
     $('moves').replaceChildren(); for (const k of Object.keys(clips())) { const b = el('button', $('moves'), k); b.setAttribute('aria-pressed', k === move); b.onclick = () => play(k); }
     for (const b of $('all').children) b.setAttribute('aria-pressed', b.dataset.name === c.name);
     play(move);
@@ -114,12 +114,12 @@
   // Everybody at once. Each drawing is made when it is first needed and kept.
   const wall = CAST.map(c => { const b = el('button', $('all')), canvas = el('canvas', b), body = solid(c); el('span', b, c.name); b.dataset.name = c.name; canvas.width = canvas.height = body.cell; canvas.style.width = body.cell * 2 + 'px'; b.onclick = () => { choose(c); scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' }); }; return { c, body, canvas, kept: {}, seen: '' }; });
   $('everybody').hidden = CAST.length < 2;
-  // Idle and run go round. Everything else plays once, then the stance shows for a moment; who has fallen stays down.
-  function playing(c, time) { const all = clipsOf(c), k = all[move] ? move : Object.keys(all)[0], ms = all[k], sum = ms.reduce((a, b) => a + b, 0), rest = k === 'idle' || k === 'run' ? 0 : 700; let t = stopped ? 0 : time % (sum + rest); if (t >= sum) return k === 'attack' || k === 'hurt' ? [Object.keys(all)[0], 0] : [k, ms.length - 1]; let f = 0; while (t >= ms[f]) t -= ms[f++]; return [k, f]; }
+  // What is endless goes round. Everything else plays once, then the stance shows for a moment; who has fallen stays down.
+  function playing(c, time) { const all = clipsOf(c), k = all[move] ? move : Object.keys(all)[0], ms = all[k], sum = ms.reduce((a, b) => a + b, 0), rest = endless(c, k) ? 0 : 700; let t = stopped ? 0 : time % (sum + rest); if (t >= sum) return k === 'attack' || k === 'hurt' ? [Object.keys(all)[0], 0] : [k, ms.length - 1]; let f = 0; while (t >= ms[f]) t -= ms[f++]; return [k, f]; }
   let clock = 0, last = 0, turned = 0;
   function tick(time) {
     const by = Math.min(200, time - last); last = time; if (!stopped) clock += by;
-    if (!stopped && (next -= by) <= 0) { const ms = clips()[move], loop = move === 'idle' || move === 'run'; if (at < ms.length - 1 || loop || next < -700) { at = (at + 1) % ms.length; next = ms[at]; dirty = true; } }
+    if (!stopped && (next -= by) <= 0) { const ms = clips()[move], loop = endless(who, move); if (at < ms.length - 1 || loop || next < -700) { at = (at + 1) % ms.length; next = ms[at]; dirty = true; } }
     if (spinning && (turned += by) > 120) { turned = 0; $('turn').value = (turn() + 1) % STEPS; sides(); }
     if (dirty) draw();
     let made = 0; for (const w of wall) { const [k, f] = playing(w.c, clock), id = k + f; if (id === w.seen) continue; if (!w.kept[id]) { if (made > 1) continue; made++; w.kept[id] = sprite(w.body, frame(w.body, k, f)); } w.seen = id; show(w.canvas, w.body.cell, w.kept[id]); }

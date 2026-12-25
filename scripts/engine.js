@@ -211,6 +211,10 @@ function skin(c) {
 const CLIPS = { idle: Array(6).fill(170), run: Array(8).fill(80), attack: [80, 80, 190, 45, 80, 140, 110], hurt: [60, 110, 90], fall: [70, 70, 70, 60, 80, 420] };
 // Heavy ones take their time: c.ms replaces the length of a clip.
 const clipsOf = c => Object.fromEntries(Object.entries({ ...CLIPS, ...c.ms }).filter(([k]) => c.poses[k]));
+// How fast the ground passes. A number counts for run, { walk: 60, drive: 90 } gives each movement a speed of its own.
+const paces = c => typeof c.pace === 'number' ? { run: c.pace } : c.pace || {};
+// What goes round without end: idle, run, whatever covers ground, and what a thing lists in loops. Everything else plays once.
+const endless = (c, k) => k === 'idle' || k === 'run' || k in paces(c) || !!c.loops?.includes(k);
 const cube = (v, key, tone) => FACES.map(n => ({ part: -1, key, tone, n, at: v }));
 // Feet on the ground, and where asked the head of the weapon too.
 function settle(c, pose) {

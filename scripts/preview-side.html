@@ -29,7 +29,7 @@ const things = Object.entries(CLIPS).map(([name, c]) => {
   const box = make('figure', document.querySelector('main')), canvas = make('canvas', box), text = make('figcaption', box, name), start = {}; let n = 0;
   canvas.width = canvas.height = c.cell; canvas.setAttribute('role', 'img'); canvas.setAttribute('aria-label', name);
   for (const [k, ms] of Object.entries(c.ms)) { start[k] = n; n += ms.length; }
-  return { ...c, name, canvas, pen: canvas.getContext('2d'), note: make('small', text), start, art: c.files.map(src => Object.assign(new Image(), { src })) };
+  return { ...c, name, canvas, pen: canvas.getContext('2d'), note: make('small', text), start, art: c.files.map(src => Object.assign(new Image(), { src: ART[src] })) };
 });
 const moves = [...new Set(things.flatMap(t => Object.keys(t.ms)))], many = Math.max(...things.map(t => t.files.length));
 let move = moves[0], still = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : null, clock = 0, last = 0;
@@ -38,11 +38,11 @@ const buttons = moves.map(k => { const b = make('button', $('moves'), k); b.oncl
 function mark() { buttons.forEach((b, i) => b.setAttribute('aria-pressed', moves[i] === move)); $('stop').textContent = still === null ? 'Stop' : 'Play'; for (const t of things) t.canvas.style.width = t.cell * $('size').value + 'px'; }
 $('stop').onclick = () => { still = still === null ? 0 : null; clock = 0; mark(); };
 const turn = by => () => { still = still === null ? 0 : still + by; mark(); }; $('on').onclick = turn(1); $('back').onclick = turn(-1); $('size').onchange = mark;
-// Idle and run go round. Everything else plays once, then the stance shows for a moment; who has fallen stays down.
+// What is in loops goes round. Everything else plays once, then the stance shows for a moment; who has fallen stays down.
 function now(t) {
   const k = t.ms[move] ? move : Object.keys(t.ms)[0], ms = t.ms[k];
   if (still !== null) { const f = (still % ms.length + ms.length) % ms.length; return [k, f, `drawing ${f}, ${ms[f]} ms${k === 'attack' && f === t.hit ? ', the blow' : ''}`]; }
-  const sum = ms.reduce((a, b) => a + b, 0), rest = k === 'idle' || k === 'run' ? 0 : 700; let at = clock % (sum + rest);
+  const sum = ms.reduce((a, b) => a + b, 0), rest = t.loops.includes(k) ? 0 : 700; let at = clock % (sum + rest);
   if (at >= sum) return k === 'attack' || k === 'hurt' ? [Object.keys(t.ms)[0], 0, ''] : [k, ms.length - 1, ''];
   let f = 0; while (at >= ms[f]) at -= ms[f++]; return [k, f, ''];
 }
@@ -51,8 +51,8 @@ function draw(time) {
   for (const t of things) {
     const [k, f, text] = now(t), art = t.art[Math.min(t.art.length - 1, $('look').selectedIndex)], L = t.cell, pen = t.pen;
     pen.clearRect(0, 0, L, L); pen.fillStyle = '#4c4a62'; pen.fillRect(0, t.foot + 1, L, 1);
-    // The ground passes at the speed of the run, so a sliding foot shows.
-    if (k === 'run' && t.pace) for (let x = -8; x < L + 8; x += 8) { const by = (still === null ? clock : t.ms.run.slice(0, f).reduce((a, b) => a + b, 0)) / 1000 * t.pace % 8; pen.fillRect(Math.round(x + (t.flip ? by : -by)), t.foot + 2, 3, 1); }
+    // The ground passes at the speed of the movement, so a sliding foot shows.
+    const pace = t.pace?.[k] ?? (k === 'run' && t.pace); if (pace) for (let x = -8; x < L + 8; x += 8) { const by = (still === null ? clock : t.ms[k].slice(0, f).reduce((a, b) => a + b, 0)) / 1000 * pace % 8; pen.fillRect(Math.round(x + (t.flip ? by : -by)), t.foot + 2, 3, 1); }
     if (art.complete && art.naturalWidth) pen.drawImage(art, (t.start[k] + f) * L, 0, L, L, 0, 0, L, L);
     const note = text || (move === 'attack' && t.does) || ''; if (t.note.textContent !== note) t.note.textContent = note;
   }
