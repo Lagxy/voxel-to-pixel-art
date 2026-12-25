@@ -1,12 +1,12 @@
 ---
 name: voxel-to-pixel-art
-description: Makes pixel art for games by building things out of small blocks (voxels) in code and rendering them to pixels - heroes, monsters, bosses, animals, flyers, objects, icons - with idle, run, attack, hurt and fall animations, finished sprite sheets and a preview page. Everything comes out in one look (same light, outline, five-tone materials and scale), so a whole cast matches. Use this whenever the user wants pixel art, a sprite, a sprite sheet, an animated character or enemy, a run cycle or attack animation, game icons or props, or more art in the style of earlier pieces, and also when their sprites look stiff, weak, bent, inconsistent or all attack the same way, even if they never mention voxels or blocks. Not for turning photos into pixels, real 3D models, vector art or whole background scenes.
+description: Makes pixel art for games by typing or building things out of small blocks (voxels) in code and rendering them to pixels - heroes, monsters, bosses, animals, objects, icons. By default in a 3D look that can be turned to any side, with eight-direction sprite sheets; as a flat 2D side view when asked. With idle, run, attack, hurt and fall animations and a page to turn and play them. Everything shares one look, so a whole cast matches. Use this whenever the user wants pixel art, a sprite, a sprite sheet, a voxel, isometric, top-down or side-view character, an animated enemy, a run cycle or attack animation, game icons or props, or more art in the style of earlier pieces, and also when their sprites look stiff, weak, inconsistent or all attack the same way, even if they never mention voxels. Not for turning photos into pixels, 3D model files, vector art or whole background scenes.
 compatibility: Needs Node.js 18 or newer (no packages) and a way to look at rendered PNG files.
 ---
 
 # Voxel to pixel art
 
-Build each thing out of small blocks in code. The engine in this folder turns the blocks into pixels: it does the light, the shading, the outline and the smears. That is why everything made with it matches, and why the engine is used as it is. Pixels drawn by hand, by an image generator or by a renderer of your own will not fit beside the rest.
+Build each thing out of small blocks in code. The engine in this folder looks at the blocks from any side and turns them into pixels: it does the light, the shading, the outline and the smears. That is why everything made with it matches, and why the engine is used as it is. Pixels drawn by hand, by an image generator or by a renderer of your own will not fit beside the rest.
 
 The other half of the work is looking. Numbers that seem right often give a figure that bows, hides its face or slides over the ground, and only the rendered picture shows it. So render early, look at every drawing, and change what is wrong. If you cannot run Node or cannot see pictures, say so before you start.
 
@@ -14,9 +14,10 @@ The other half of the work is looking. Numbers that seem right often give a figu
 
 | File | What it is | When |
 |---|---|---|
-| `assets/look.png` | the look and the quality to reach | before you start |
+| `assets/look.png` | the look and the quality to reach, in 3D | before you start |
+| `assets/look-2d.png` | the same for the 2D side view | when they want 2D |
 | `references/reference.md` | every block call, field, pose key and helper the engine knows | before you write your first thing |
-| `examples/` | 13 finished things, one file each | read the one nearest to your thing, see "Where to start" |
+| `examples/` | 14 finished things, one file each | read the one nearest to your thing, see "Where to start" |
 | `scripts/kit.mjs` | the tool: pictures, checks, finished sheets | all the time |
 | `scripts/engine.js` | blocks, bones, drawing, movement helpers | only when the reference leaves a question open |
 
@@ -27,28 +28,37 @@ Make a work folder outside the game's own folder and keep code, drafts and previ
 Stand in the work folder and call the tool by its path. It reads your things from the folder `things/` there, one file per thing:
 
 ```
-node "<skill>/scripts/kit.mjs" zoom  a.png 10 Goblin idle:0 attack:4    single drawings, large
-node "<skill>/scripts/kit.mjs" sheet a.png 4 Goblin --clips attack      every drawing, one movement in a row
-node "<skill>/scripts/kit.mjs" board a.png 3                            stance, wind-up, blow, after it, for everybody
-node "<skill>/scripts/kit.mjs" check                                    cut-off edges, feet, loops, typing mistakes
-node "<skill>/scripts/kit.mjs" bake  out                                finished sheets and a preview page
+node "<skill>/scripts/kit.mjs" zoom   a.png 10 Goblin idle:0 attack:4    single drawings, large
+node "<skill>/scripts/kit.mjs" around a.png 4 Goblin idle:0 attack:4     each drawing from eight sides
+node "<skill>/scripts/kit.mjs" sheet  a.png 4 Goblin --clips attack      every drawing, one movement in a row
+node "<skill>/scripts/kit.mjs" board  a.png 3                            stance, wind-up, blow, after it, for everybody
+node "<skill>/scripts/kit.mjs" check                                     cut-off edges, feet, loops, typing mistakes
+node "<skill>/scripts/kit.mjs" bake   out                                finished sheets and a page to turn and play them
 ```
 
-`--from "<skill>/examples"` shows the examples instead of `things/`. All files of a folder share one scope, like scripts on a page, so give constants names of their own (`TROT`, `PROWL`), not `STEP` in every file.
+`--turn 90` picks the side to show: 0 looks at the viewer, 90 to the right, 180 away. `--from "<skill>/examples"` shows the examples instead of `things/`. All files of a folder share one scope, like scripts on a page, so give constants names of their own (`TROT`, `PROWL`), not `STEP` in every file.
+
+## 3D or 2D
+
+**3D is the standard.** The camera looks down from well above, and every thing can be turned to any side. `bake` draws eight sides.
+
+**2D when they ask for it**: they say 2D, flat, side view, side-scroller or platformer, or the game they name shows its figures from the side. Put `--2d` behind every command, and read "The 2D side view" below. Everything else on this page counts for both.
+
+A thing is built once and works in both views, so nobody has to decide for ever.
 
 ## The look
 
 - One block becomes one pixel, and all things of a game share this scale. A giant is built bigger, never enlarged, or its pixels would be bigger than everybody else's.
-- Seen from the side, turned a little toward the viewer, from slightly above. Light comes from the upper left.
-- People are 24 to 31 pixels high in a picture of 48. The head takes more than a third of that, so the face can be read. Bosses are 42 to 63 high in a picture of 96.
-- Everything has one big feature you know it by: antlers, a crescent on the helmet, a beard, long ears, a round lid.
-- Three to five materials each, calm areas, few highlights.
+- The top of a block is bright, its front plain, its right side dark. A dark line runs around the figure, and a cream rim around that line, so it stands out from any ground. `--no-rim` leaves the rim out.
+- Small, sturdy figures with big heads. People are 20 to 31 blocks high, and the head takes more than a third of that, so the face can be read. They stand in a picture of 64. Bosses are 42 to 63 high in a picture of 128.
+- Everything has one big feature you know it by: a lantern on a staff, antlers, a crescent on the helmet, a beard, long ears, a round lid.
+- Three to five materials each, clear colours, calm areas, few highlights.
 
 For another mood change the colours and the features. Outline, light and the five tones stay.
 
 ## Step by step
 
-**1. Understand the order.** If there is a game, look at it first: how big its pictures are, who faces which way, who fights whom, how long a blow takes. Fill every gap yourself with the values in this file and say which you took. Ask only when two answers would lead to different art and neither the order nor the game tells you.
+**1. Understand the order.** If there is a game, look at it first: whether it is seen from above or from the side, how big its pictures are, who faces which way, who fights whom, how long a blow takes. Fill every gap yourself with the values in this file and say which you took. Ask only when two answers would lead to different art and neither the order nor the game tells you.
 
 **2. Make a list before you draw**, one line per thing. Then read the attacks from top to bottom: no two of the same kind. It is far cheaper to notice that here than after drawing.
 
@@ -66,16 +76,33 @@ Show the list and go on.
 - the hands close around what they hold
 - it looks healthy and stands the way its kind stands
 - there is no hole at a joint and nothing thinner than a block
+- it holds from all eight sides (`around`): the back is as finished as the front, and both eyes are there
 
 **4. Make it move**, in this order: idle, run, attack, hurt, fall. After each one render the row. Look at every drawing as a picture of its own, then at the row as one movement. Many viewers shrink pictures wider than about 1500 pixels, so render few rows at a time and `zoom` into single drawings.
 
-**5. Check.** `check` has to say "all fine". Then ask of every movement: Would a healthy body do that? Does it do one job and return to the stance? Can I tell in the hold (drawing 2) what is coming? Does the weapon stay in the hands? Is the face free? With several things also render `board` and compare them side by side.
+**5. Check.** `check` has to say "all fine". Then ask of every movement: Would a healthy body do that? Does it do one job and return to the stance? Can I tell in the hold (drawing 2) what is coming? Does the weapon stay in the hands? Is the face free? Look at the blow and the lying body with `around`, because a side you never looked at is where the faults are. With several things also render `board` and compare them side by side.
 
-**6. Show it and wait.** `bake out` writes the sheets and `out/index.html`, a page where everything plays the chosen movement side by side. Give it to the user with two or three sentences: what you made, what you are unsure of. Then stop. Art is a matter of taste, so nothing goes into the game before they say yes. When they name a fault, look for the same fault in everything else and fix it there too.
+**6. Show it and wait.** `bake out` writes the sheets and `out/index.html`. On that page they can turn each thing, pull its blocks apart, retype its letters if it was typed, and see everything play side by side. Give it to the user with two or three sentences: what you made, what you are unsure of. Then stop. Art is a matter of taste, so nothing goes into the game before they say yes. When they name a fault, look for the same fault in everything else and fix it there too.
 
 **7. Into the game**, after the yes. See the last section.
 
 Make what was asked and nothing more. Extra movements, effects and variants are ideas to mention, not to build.
+
+## Type a whole figure
+
+The quickest way to a person, and the one with the most charm: type the figure once, as a picture from the front, one letter a pixel. Then cut that picture into parts, say how deep each part is, and it is a body you can turn and move. `examples/lantern-keeper.js` does it from start to end.
+
+```js
+const cut = cutter(text, 11, 19);                                   // column 11 is the middle, the first row is 19 blocks up
+faced('head', cut([6, 0, 15, 8], -5, 10, { round: true, taper: true, inset: 'sk', behind: { s: 'h', k: 'h' } }))   // columns 6 to 15, rows 0 to 8, 10 deep
+turnedAhead('chest', cut([6, 10, 15, 15], -3, 6, { round: true }))
+```
+
+- About 18 letters wide and 20 high. Two dark letters `k`, two rows high, make the eyes.
+- Cut arms, legs, head and weapon apart, small things first: a letter goes to the first cut that covers it.
+- Heads are as deep as they are wide, bodies six deep, limbs three or four, a staff one.
+- `inset` sets the face one block into the hood, `behind` says what lies behind a letter, so that no skin shows at the back of the head.
+- What only the back shows, like a bag or a quiver, is typed below the figure and moved up with `up`.
 
 ## Rules for shapes
 
@@ -88,11 +115,12 @@ Make what was asked and nothing more. Extra movements, effects and variants are 
    - Creatures: a glowing block or pair (`e`, `f`) with a dark one (`k`) beside or below it.
    - Cell 96: a dark socket five wide and three high with a glow three wide inside. Smaller ones get lost.
 6. **Highlights are rare.** Capital letters go on a ridge, a cutting edge, a cheekbone, a few coins.
-7. **Weapons must be readable.** A blade is two or three blocks wide, a shaft one or two, a heavy weapon has a big head. The flat side faces the viewer. A dark shaft vanishes against a dark background, so give it a lighter wood.
-8. **Hanging things** (cape, plume, tail, beard) are parts on joints of their own, so they can trail behind. They hang down when the body lies, too.
-9. **Glowing letters have no light and shadow.** They suit flames and eyes. Ice, crystal and water need a shaded ramp with a few highlights, or they turn into a flat blob.
+7. **Weapons must be readable.** A blade is two or three blocks wide, a shaft one or two, a heavy weapon has a big head. In 2D the flat side faces the viewer. A dark shaft vanishes against a dark background, so give it a lighter wood.
+8. **Every side counts.** In 3D people see the back, the far side and, when a body lies, the underside. Give the back something: hair, a belt, a bag. `.mirror()` copies the near half to the far one, eyes and straps included. The hollow under a robe is dark (`k`), not closed with cloth.
+9. **Hanging things** (cape, plume, tail, beard) are parts on joints of their own, so they can trail behind. They hang down when the body lies, too.
+10. **Glowing letters have no light and shadow.** They suit flames and eyes. Ice, crystal and water need a shaded ramp with a few highlights, or they turn into a flat blob.
 
-Heights that work, in blocks above the ground:
+Heights that work, in blocks above the ground, for bodies made of single parts:
 
 | | hip | knee | neck | arm | elbow | hand | wide | gap | drawn height |
 |---|---|---|---|---|---|---|---|---|---|
@@ -153,7 +181,8 @@ At cell 96 all shifts are twice as big. Shooters and casters move less.
 
 | You make | Start from | Mind |
 |---|---|---|
-| a person with one weapon | `examples/goblin.js`, the shortest complete fighter | weapon `loose`, near hand on `grip` |
+| a person, quickly | `examples/lantern-keeper.js`, typed once and cut | the staff belongs to the arm, the lantern hangs from it |
+| a person with one weapon | `examples/goblin.js`, the shortest fighter made of single parts | weapon `loose`, near hand on `grip` |
 | a sword, a blow from side to side | `examples/samurai.js`, mostly typed letters | with `r` about 1.5 the blade lies flat and `t` carries it around: .3 behind the body, 1.57 toward the viewer, 3.1 in front, 4.4 on the far side |
 | something thrown | `examples/bandit.js` | the hand lets go (`freeR`), a tag hides the weapon |
 | a heavy weapon, both hands | `examples/dwarf.js` | build it around the point between the hands; both arms must reach, so keep it near and turn the chest (`t`) |
@@ -171,6 +200,12 @@ At cell 96 all shifts are twice as big. Shooters and casters move less.
 
 | You see | Do |
 |---|---|
+| Good from the front, bare from behind | give the back hair, a belt, a seam, a bag |
+| The far side has no eye, no strap | `.mirror()` on that part |
+| Lying down it shows a pale disc or a hole | make the underside dark, let parts overlap |
+| A hat or hood swallows the face | the camera looks down: brim one block wide, or higher up; eyes one row lower |
+| Eyes blur when it looks at you | whole blocks: eyes one or two wide, on whole columns |
+| Stripes on round forms | normal for blocks. Fewer steps, or a boxier ball (`p` 2.6 to 3) |
 | It looks sick, old or sneaking | chest and head `r` back to about 0, wider feet |
 | It bows or crouches while running | chest `r` not below -.2, head turned back up by half of that |
 | It walks backward, or the feet slide | use `strider`, and give `pace` the same step and time |
@@ -192,15 +227,27 @@ At cell 96 all shifts are twice as big. Shooters and casters move less.
 | It reminds you of a known character | change hair, colours and outfit until it does not |
 | An error names a drawing | `ms` and the list of poses differ in length |
 
+## The 2D side view
+
+`--2d` behind every command. The camera goes down to the side, nearly level, all soles stand on one line, shading is softer and the outline has no cream rim.
+
+- People are 24 to 31 pixels high in a picture of 48, bosses 42 to 63 in a picture of 96. Soles on row 43 and 88.
+- Heroes look right. `flip: true` makes a thing look left, with the light still from the left.
+- `dx` moves everything to the right, to make room for a long blow.
+- Only one side is seen, so look twice at that one: nothing in front of the face, weapon and far arm still readable.
+- `bake out --2d` writes one row per thing, and a page where all play side by side.
+
 ## Into the game
 
-`bake` leaves one PNG per thing (one per look): all drawings in one row, movements in the order of `ms`. `clips.js` says the rest: `cell`, `foot` (row of the soles), `ms`, `hit`, `pace`, `reach` and `body` (pixels in front of the middle).
+`bake` leaves one PNG per thing (one per look): drawings from left to right, movements in the order of `ms`. In 3D it has eight rows, one for each side: the first looks at the viewer, then each is turned an eighth further, over right and away to left. `clips.js` says the rest: `cell`, `foot`, `ms`, `hit`, `pace`, `reach` and `body` (blocks in front of the middle).
 
-- Show the pictures at whole-number sizes without smoothing (nearest neighbour). Put row `foot` on the ground line.
+- Show the pictures at whole-number sizes without smoothing (nearest neighbour).
+- 3D: put the middle of row `foot` on the spot where the thing stands. Take the row nearest to the way it looks. Ground is seen at half height, so a step away from the viewer covers half as many pixels as a step sideways. Draw what stands further back first.
+- 2D: put row `foot` on the ground line.
 - Show each drawing for its own time, not at a fixed rate. The uneven times are what gives a blow its force.
 - Damage, sound and shake come at the start of drawing `hit`.
 - Whoever strikes from near must stand so that `reach` meets the body of the target, or the blow hits thin air. Shooters stay where they are.
-- While it runs, move it or the ground by `pace` times the display size, in pixels a second.
+- While it runs, move it or the ground by `pace` times the display size, in pixels a second (half of that up and down in 3D).
 - Take out what the game itself did to make still pictures lively: bobbing, tilting, tumbling. The drawings do that now.
-- Do not mirror, turn or stretch the pictures. `flip: true` in the thing makes it face left with the light still from the left.
+- Do not mirror, turn or stretch the pictures: the light would change sides. Another side is another row, or `flip` in 2D.
 - Follow the rules of the game's project, and copy only the finished pictures and the times into it.

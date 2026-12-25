@@ -14,6 +14,8 @@ const RAMPS = {
   skin3: '3a2a1e 6a4a34 9c7454 c49c74 e2c29a', skin4: '4a3a44 7e6470 b896a0 dcc0c4 f4e4e2',
   hair0: '0e0a10 1e1820 342a36 4e4256 6a5c72', hair1: '24140e 45261a 6b3e26 8f5a36 b07a4a', hair2: '3e2a12 765222 b08434 d8b050 f4dc84',
   hair3: '2e0e0c 5e1c14 922e1c c04a28 e07440', hair4: '3a3a44 6a6a78 9c9ca8 cacad2 eeeef2',
+  mint: '142a42 1c3d5a 226b7d 2f9d8f 7fd6a8', honey: '4a2630 7a3f38 c47a35 f0b13c ffe08a', peach: '5a3044 87495a cf8570 f7bd92 ffe3bd', lilac: '241f45 382f63 5b4c98 8470c8 b9a8f0', brick: '361530 521f3d 832b45 b83f3c e8704f',
+  cocoa: '241524 38202f 573238 7d4b3a b37a4c', tan: '2a1a28 402733 66403c 94603f c99560', oak: '2b1b28 422935 68433d 96643f cf9a5b', slate: '1e1c34 2e2b49 474a6b 69728f a9b3cc', cream: '4a3a52 6f5a70 b39a94 e3cfae fff3d6', lamplight: 'b85a2a f08a35 ffc247 ffe985 fffbd6',
 };
 const MATERIALS = { k: 'ink', m: 'steel', a: 'chain', g: 'gold', l: 'leather', w: 'wood', b: 'bone', c: 'navy', d: 'crimson', r: 'crimson', v: 'violet',
   t: 'teal', p: 'fur', q: 'ghoul', u: 'demon', y: 'bat', z: 'stone', o: 'bear', j: 'thorn', x: 'ivory', s: 'skin0', h: 'hair0', f: 'fire', i: 'arcane', n: 'life', e: 'eye' };
@@ -67,6 +69,8 @@ class Blocks {
     }));
     return this;
   }
+  // The far half becomes a mirror of the near one: eyes, straps and spots on both sides, for anything typed from the side.
+  mirror() { for (const k of [...this.m.keys()]) if (un3(k)[2] < 0) this.m.delete(k); for (const [k, ch] of [...this.m]) { const [x, y, z] = un3(k); this.set(x, y, -1 - z, ch); } return this; }
   // Letters painted on the forward side. Columns run from the near side to the far side.
   front(z, y, rows, deep = 1) {
     rows = rows.trim().split('\n');
@@ -89,6 +93,23 @@ class Blocks {
   }
 }
 const B = () => new Blocks();
+// A whole figure typed once, as a picture from the front, one letter a pixel. mid: the column of its middle, top: the height of the first row.
+// Then it is cut: columns and rows [x0, y0, x1, y1], the back layer z and the depth. A letter goes to the first cut that covers it.
+// round: thinner at both edges. taper: narrow rows are less deep. inset: letters that lie one block deeper. behind: what lies behind a letter. up: lifts the cut.
+const cutter = (text, mid, top) => {
+  const rows = text.trim().split('\n'), taken = new Set();
+  return ([x0, y0, x1, y1], z, depth, { round = false, taper = false, inset = '', behind = {}, up = 0 } = {}) => {
+    const b = B();
+    for (let y = y0; y <= y1; y++) {
+      const mine = [...(rows[y] || '')].map((ch, x) => [x, ch]).filter(([x, ch]) => x >= x0 && x <= x1 && ch !== '.' && !taken.has(x + ',' + y)), first = mine[0]?.[0], last = mine.at(-1)?.[0];
+      for (const [x, ch] of mine) {
+        taken.add(x + ',' + y); const thin = (taper ? Math.max(0, depth - (last - first + 1)) >> 1 : 0) + (round && (x === first || x === last) && depth > 3 ? 1 : 0), end = z + depth - 1 - thin - (inset.includes(ch) ? 1 : 0);
+        for (let q = z + thin; q <= end; q++) b.set(x - mid, top - y + up, q, q === end ? ch : behind[ch] || ch);
+      }
+    }
+    return b;
+  };
+};
 
 // Bones -------------------------------------------------------------------------
 const mul = (a, b) => { const o = []; for (let r = 0; r < 3; r++) { for (let c = 0; c < 3; c++) o[r * 3 + c] = a[r * 3] * b[c] + a[r * 3 + 1] * b[3 + c] + a[r * 3 + 2] * b[6 + c]; o[9 + r] = a[r * 3] * b[9] + a[r * 3 + 1] * b[10] + a[r * 3 + 2] * b[11] + a[9 + r]; } return o; };
@@ -259,19 +280,23 @@ function frame(c, clip, f) {
 }
 const shown = (p, bones) => !p.when || (p.when[0] === '!' ? !bones.on.includes(p.when.slice(1)) : bones.on.includes(p.when));
 
-const TILT = .22, LIGHT = [-.5, .72, .48];
-function raster(c, W, H, scale, foot, bones, { yaw = c.yaw, apart = 0 } = {}) {
-  const soft = Math.round(c.cell * .083 + 1);
+// Two ways to look at a thing. Both give the same thing back with a camera.
+// solid: in 3D, from well above, turned to any side: 0 looks at the viewer, 90 to the right, 180 away. Weapons point everywhere, so the picture is a third larger.
+const solid = (c, turn = c.flip ? 315 : 45) => ({ ...c, parts: c.parts.map(p => p.ahead ? { ...p, set: p.ahead } : p), solid: true, tilt: .5, soft: 0, cell: Math.ceil(c.cell / 6) * 8, foot: Math.ceil(c.cell / 6) * 6, dx: 0, way: 1, angle: (c.yaw < 0 ? -Math.PI / 2 : 0) + turn * Math.PI / 180 });
+// flat: the 2D side view, nearly level, all soles on one line. flip faces left.
+const flat = c => ({ ...c, solid: false, tilt: .22, soft: Math.round(c.cell * .083 + 1), foot: c.foot ?? Math.round(c.cell * .9375 - 2), way: c.flip ? -1 : 1, angle: c.yaw }); // foot: the row the soles stand on, 43 of 48, 88 of 96
+const LIGHT = [-.5, .72, .48];
+function raster(c, W, H, scale, foot, bones, apart = 0) {
   const N = W * H, col = new Int16Array(N).fill(-1), dep = new Float32Array(N).fill(-1e9), pid = new Int16Array(N), edge = new Uint8Array(N);
-  const C = Math.cos(yaw), S = Math.sin(yaw), way = c.flip ? -1 : 1, view = [C * way, 0, S * way, 0, 1, 0, -S, 0, C, 0, 0, 0];
+  const { tilt: TILT, soft, way } = c, C = Math.cos(c.angle), S = Math.sin(c.angle), view = [C * way, 0, S * way, 0, 1, 0, -S, 0, C, 0, 0, 0];
   const ms = c.parts.map(p => { if (!shown(p, bones)) return null; const m = mul(view, mul(bones[p.j], p.set)); if (apart && p.away) turned(view, p.away).forEach((v, i) => { m[9 + i] += v * apart; }); return m; });
   ms[-1] = ms[c.parts.length] = view;
   const lamps = (c.lamps || []).map(l => ({ p: moved(mul(view, bones[l.j]), l.at), r: l.flash ? l.r * bones.flare : l.r * (1 + bones.flare) }));
   for (const f of [...c.faces, ...bones.faces]) {
     const m = ms[f.part]; if (!m) continue;
     const n = turned(m, f.n); if (n[2] + TILT * n[1] <= 1e-6) continue;
-    // The view from slightly above fades out near the ground, so all soles stand on one line, as a side view wants.
-    const put = v => { const q = moved(m, v), low = Math.max(0, Math.min(1, q[1] / soft)); return [W / 2 + (q[0] + (c.dx || 0)) * scale, foot - (q[1] - TILT * q[2] * low) * scale, TILT * q[1] + q[2]]; };
+    // In the side view the look from above fades out near the ground, so that all soles stand on one line.
+    const put = v => { const q = moved(m, v), low = soft ? Math.max(0, Math.min(1, q[1] / soft)) : 1; return [W / 2 + (q[0] + (c.dx || 0)) * scale, foot - (q[1] - TILT * q[2] * low) * scale, TILT * q[1] + q[2]]; };
     const [i, j] = [0, 1, 2].filter(k => !f.n[k]), o = f.at.map((v, k) => v + (f.n[k] > 0 ? 1 : 0));
     const O = put(o), U = put(o.map((v, k) => v + (k === i))), V = put(o.map((v, k) => v + (k === j)));
     const ux = U[0] - O[0], uy = U[1] - O[1], vx = V[0] - O[0], vy = V[1] - O[1], det = ux * vy - uy * vx;
@@ -282,8 +307,11 @@ function raster(c, W, H, scale, foot, bones, { yaw = c.yaw, apart = 0 } = {}) {
       else if (f.key === 0) tone = f.shine ? 1 : 0;
       else {
         const b = turned(m, f.bend), lit = b[0] * LIGHT[0] + b[1] * LIGHT[1] + b[2] * LIGHT[2];
-        tone = lit > .72 ? 3 : lit > .26 ? 2 : lit > -.25 ? 1 : 0;
-        if (f.shine) tone = Math.min(4, tone + 2);
+        if (c.solid) { // the top of a block is bright, its front plain, its right side dark; round forms blend a little
+          const v = b.map((q, i) => q * .75 + n[i] * .25), far = Math.hypot(...v) || 1;
+          tone = v[1] / far > .72 ? 4 : v[1] / far < -.7 ? 1 : (v[2] * .85 - v[0] * .5) / far > .45 ? 3 : 2;
+        } else tone = lit > .72 ? 3 : lit > .26 ? 2 : lit > -.25 ? 1 : 0;
+        if (f.shine) tone = Math.min(4, tone + (c.solid ? 1 : 2));
         for (const l of lamps) { const at = moved(m, f.at.map(v => v + .5)), d = l.p.map((v, k) => v - at[k]), far = Math.hypot(...d); if (far < l.r && tone < 4 && (d[0] * b[0] + d[1] * b[1] + d[2] * b[2]) / far > .2) { tone++; break; } }
       }
     }
@@ -299,42 +327,52 @@ function raster(c, W, H, scale, foot, bones, { yaw = c.yaw, apart = 0 } = {}) {
   return { col, dep, pid, edge };
 }
 
-// Blocks to pixels. Each pixel takes the colour most of its 16 samples share, then the outline goes on: dark, softer on the lit side.
-const SS = 4, footOf = c => c.foot ?? Math.round(c.cell * .9375 - 2); // the row the soles stand on: 43 of 48, 88 of 96
+// Blocks to pixels. Each pixel takes the colour most of its 16 samples share, then the outline goes on.
+// flat: dark, softer on the lit side. solid: one dark line with a cream rim, which lifts the figure off any ground; rim: false leaves the rim out.
+const SS = 4, DUSK = [43, 26, 48], RIM = [255, 243, 214];
 function sprite(c, bones, pal) {
-  const L = c.cell, W = L * SS, big = raster(c, W, W, SS, footOf(c) * SS, bones), N = L * L, RGB = colours(pal || c.look);
+  const L = c.cell, W = L * SS, big = raster(c, W, W, SS, c.foot * SS, bones), N = L * L, RGB = colours(pal || c.look);
   const col = new Int16Array(N).fill(-1), dep = new Float32Array(N), pid = new Int16Array(N).fill(-2), out = new Uint8ClampedArray(N * 4);
-  const isGlow = LETTERS.map(k => GLOWING.includes(k)), votes = new Uint8Array(LETTERS.length * 5);
+  const isGlow = LETTERS.map(k => GLOWING.includes(k)), votes = new Uint16Array(LETTERS.length * 5);
+  // A glow counts more than its neighbours, and in 3D so does k, or eyes get lost at an angle.
+  const weight = LETTERS.map((k, i) => isGlow[i] ? 30 : c.solid && k === 'k' ? 26 : 20);
   for (let k = 0; k < N; k++) {
     votes.fill(0); let hits = 0, best = 0;
     for (let i = 0; i < SS * SS; i++) {
       const q = ((k / L | 0) * SS + (i / SS | 0)) * W + (k % L) * SS + i % SS, v = big.col[q];
       if (v < 0) continue;
-      hits++; votes[v] += isGlow[v / 5 | 0] ? 3 : 2;
+      hits++; votes[v] += weight[v / 5 | 0];
       if (votes[v] > best) { best = votes[v]; col[k] = v; dep[k] = big.dep[q]; pid[k] = big.pid[q]; }
     }
     if (hits < 7) { col[k] = -1; pid[k] = -2; }
   }
   const near = k => [k % L < L - 1 ? k + 1 : -1, k + L, k % L ? k - 1 : -1, k - L].map(q => q >= 0 && q < N && pid[q] >= 0 ? q : -1);
+  const line = new Uint8Array(N), step = c.solid ? 2.4 : 1.5, dark = c.solid ? 1 : 0;
   for (let k = 0; k < N; k++) {
     const by = near(k), any = by.find(q => q >= 0);
     let rgb;
-    if (col[k] >= 0) rgb = RGB[pid[k] >= 0 && !isGlow[col[k] / 5 | 0] && by.some(q => q >= 0 && pid[q] !== pid[k] && dep[q] - dep[k] > 1.5) ? Math.floor(col[k] / 5) * 5 : col[k]];
+    if (col[k] >= 0) rgb = RGB[pid[k] >= 0 && !isGlow[col[k] / 5 | 0] && by.some(q => q >= 0 && pid[q] !== pid[k] && dep[q] - dep[k] > step) ? Math.floor(col[k] / 5) * 5 + (col[k] > 4 ? dark : 0) : col[k]];
     else if (any === undefined) continue;
+    else if (c.solid) { rgb = DUSK; line[k] = 1; }
     else rgb = by[2] < 0 && by[3] < 0 && !isGlow[col[any] / 5 | 0] ? RGB[Math.floor(col[any] / 5) * 5] : INK;
     out.set([...rgb, 255], k * 4);
   }
+  if (c.solid && c.rim !== false) for (let k = 0; k < N; k++) if (!out[k * 4 + 3] && (k % L && line[k - 1] || k % L < L - 1 && line[k + 1] || line[k - L] || line[k + L])) out.set([...RIM, 255], k * 4);
   return out;
 }
 
 // Things ----------------------------------------------------------------------
 const CAST = [];
 // A part: joint, blocks and how it is set on the joint (turned about a pin before the joint moves it).
-const part = (j, blocks, o = {}) => ({ j, m: blocks.m, name: o.name || j, when: o.when, away: o.away, grip: o.grip, set: o.set ? bend(o.pin || [0, 0, 0], o.set) : STILL });
+// ahead: how it is set in 3D, where a part typed from the front has to look straight ahead.
+const part = (j, blocks, o = {}) => ({ j, m: blocks.m, name: o.name || j, when: o.when, away: o.away, grip: o.grip, set: o.set ? bend(o.pin || [0, 0, 0], o.set) : STILL, ahead: o.ahead && bend([0, 0, 0], { ...o.set, t: Math.PI / 2 }) });
 // Directions to look for the outermost blocks of a part: densely in the picture plane, where nearly all turning happens.
 const ROUND = [...Array.from({ length: 24 }, (_, i) => [Math.cos(i * Math.PI / 12), Math.sin(i * Math.PI / 12), 0]), [0, 1, 1], [0, 1, -1], [0, -1, 1], [0, -1, -1], [0, 0, 1], [0, 0, -1], [1, -1, 1], [1, -1, -1], [-1, -1, 1], [-1, -1, -1]];
-function cast(name, c) {
-  c = { name, cell: 48, yaw: -.5, flip: false, ...c };
+const cast = (name, c) => { const t = make(name, c); CAST.push(t); return t; };
+// typed: the letters of the whole figure; parts is then a function of them, so that the page can build it anew while somebody types.
+function make(name, given) {
+  const c = { name, cell: 48, yaw: -.5, flip: false, ...given, given };
+  if (typeof c.parts === 'function') c.parts = c.parts(c.typed);
   const wrong = text => { throw Error(`${name}: ${text}`); }, known = [];
   for (const [j, [parent]] of Object.entries(c.joints)) { if (parent && !known.includes(parent)) wrong(`joint "${j}" hangs on "${parent}", which must stand before it in joints`); known.push(j); }
   for (const [k, ramp] of Object.entries(c.pal || {})) if (!MATERIALS[k] || !RAMPS[ramp]) wrong(`pal says ${k}: "${ramp}", but there is no such letter or ramp`);
@@ -351,7 +389,7 @@ function cast(name, c) {
   }
   // looks: the same body in other colours, each a change of pal.
   c.looks = c.looks?.map(l => ({ ...c.pal, ...l })); c.look = c.looks?.[0] || c.pal;
-  c.faces = skin(c); CAST.push(c); return c;
+  c.faces = skin(c); return c;
 }
 
 // Movement sets ---------------------------------------------------------------------
@@ -414,8 +452,10 @@ const arms = ({ up, low = up, skin = 's', cuff, wide = 5.5, arm = 13, elbow = 10
 });
 
 // Shared by people --------------------------------------------------------------------
-// Heads are typed from the front and then turned on the neck, a little toward the viewer.
-const FACE = 1.05, faced = (j, blocks, o = {}) => part(j, blocks, { set: { t: FACE }, pin: [.5, 0, 0], ...o });
+// Heads are typed from the front and then turned on the neck: ahead in 3D, a little toward the viewer in the side view.
+const FACE = 1.05, faced = (j, blocks, o = {}) => part(j, blocks, { set: { t: FACE }, pin: [.5, 0, 0], ahead: true, ...o });
+// Any other part typed from the front, turned to look ahead.
+const turnedAhead = (j, blocks, o = {}) => part(j, blocks, { set: { t: Math.PI / 2 }, ...o });
 const both = (f) => [f('R', 1), f('L', -1)];
 // Fallen forward, flat on the ground.
 const prone = (q, o = {}) => ({ root: { x: -5, r: -q }, legR: { r: -.06 }, legL: { r: .14 }, armR: { r: 2.4 }, armL: { r: 2.1 }, ground: 0, ...o });

@@ -1,6 +1,6 @@
 # Reference
 
-Everything the engine understands. Contents: [Space and letters](#space-and-letters), [Blocks](#blocks), [A thing](#a-thing), [A pose](#a-pose), [Helpers](#helpers). `check` reports names it does not know.
+Everything the engine understands. Contents: [Space and letters](#space-and-letters), [Blocks](#blocks), [A figure typed once](#a-figure-typed-once), [A thing](#a-thing), [A pose](#a-pose), [Helpers](#helpers). `check` reports names it does not know.
 
 ## Space and letters
 
@@ -17,7 +17,7 @@ A letter is a material. Its capital is the same material, lit.
 
 `f`, `i`, `n` and `e` (yellow eye) glow: they ignore light and shadow, so large areas of them look flat. `_` deletes blocks.
 
-`pal: { s: 'moss' }` gives a letter another ramp for this thing. Ramps: ink steel chain gold leather wood bone navy rust moss violet ivory crimson teal fur ghoul demon bat thorn bear stone wolf abyss iron fire arcane life eye hell skin0 to skin4 hair0 to hair4. For a colour of your own write five tones from dark to light at the top of your file, the dark ones cooler, the light ones warmer: `RAMPS.jelly = '0c2c3e 17566a 2a8c94 5cc4b0 d4fff0';`, then `pal: { q: 'jelly' }`.
+`pal: { s: 'moss' }` gives a letter another ramp for this thing. Ramps: ink steel chain gold leather wood bone navy rust moss violet ivory crimson teal fur ghoul demon bat thorn bear stone wolf abyss iron fire arcane life eye hell skin0 to skin4 hair0 to hair4, and the lantern keeper's clear ones: mint honey peach lilac brick cocoa tan oak slate cream lamplight (this one glows on the letter `f`). For a colour of your own write five tones from dark to light at the top of your file, the dark ones cooler, the light ones warmer: `RAMPS.jelly = '0c2c3e 17566a 2a8c94 5cc4b0 d4fff0';`, then `pal: { q: 'jelly' }`.
 
 ## Blocks
 
@@ -35,6 +35,23 @@ A letter is a material. Its capital is the same material, lit.
 | `.front(z, y, rows, layers)` | the same on the forward side. Columns run from `z` away from the viewer |
 | `.fill([lo], [hi], (x, y, z) => letter or false)` | whatever a formula can say |
 | `.move(dx, dy, dz)` | moves the whole set |
+| `.mirror()` | throws the far half away and puts a mirror of the near half there. Eyes, straps and spots on both sides, for things typed from the side |
+
+## A figure typed once
+
+`cutter(text, mid, top)` takes a whole figure typed as a picture from the front, one letter a pixel, `.` for empty. `mid` is the column of its middle, `top` the height of the first row. It returns `cut([x0, y0, x1, y1], z, depth, options)`, which cuts out columns x0 to x1 and rows y0 to y1 and makes them `depth` blocks deep, from the back layer `z` toward the viewer. A letter goes to the first cut that covers it, so cut small things (lantern, staff, arms) before big ones (head, body).
+
+| Option | Meaning |
+|---|---|
+| `round: true` | one block thinner at the left and right edge |
+| `taper: true` | narrow rows are less deep: domes, hoods, hats |
+| `inset: 'sk'` | these letters lie one block deeper, like a face in a hood |
+| `behind: { s: 'h' }` | what lies behind a letter, so that skin does not run through to the back of the head |
+| `up: 11` | lifts the cut. For things of the back that are typed below the figure |
+
+Give the thing `typed: TEXT` and make `parts` a function of the letters, `parts: text => { const cut = cutter(text, 11, 19); return [ ... ]; }`. Then the page shows the letters, and people can type over them.
+
+Set the cuts on their joints with `turnedAhead(joint, cut(...))`, heads with `faced(joint, cut(...))`. After that forward is x, as for everything typed from the side, and what was typed at column c lies at z = -(c - mid): the left of the picture is the near side, R.
 
 ## A thing
 
@@ -42,10 +59,12 @@ A letter is a material. Its capital is the same material, lit.
 
 | Field | Meaning |
 |---|---|
-| `cell` | picture size, 48 unless you say so. 16 to 32 for icons, 96 for bosses, 128 for buildings |
-| `yaw` | -.5 for things **typed from the side** (forward is x). .4 to .75 for things **typed from the front** (forward is z): objects, faces on legs, flyers with spread wings |
-| `flip: true` | faces left. Never mirror it in the game instead, the light would change sides |
-| `dx`, `foot` | moves everything to the right, to make room for a long blow; the row the soles stand on (43 of 48, 88 of 96) |
+| `cell` | picture size of the 2D view, 48 unless you say so. 96 for bosses, 24 or 32 for icons. The 3D picture is a third larger, because a weapon can point anywhere: 48 gives 64, 96 gives 128, 24 gives 32 |
+| `yaw` | below 0 (-.5): **built from the side**, forward is x. Above 0 (.4 to .75): **built from the front**, forward is z: objects, faces on legs, flyers with spread wings. The size of the number only counts in 2D, where it turns the thing a little toward the viewer |
+| `flip: true` | faces left in 2D; in 3D single pictures show it from the left. Never mirror a picture in the game instead, the light would change sides |
+| `dx`, `foot` | 2D only: moves everything to the right, to make room for a long blow; the row the soles stand on (43 of 48, 88 of 96) |
+| `typed` | the letters of a figure typed once, see above |
+| `rim: false` | no cream line around this one in 3D |
 | `joints` | `{ name: [parent, [x, y, z]] }`, parents first. The point is where it turns. `null` as parent: it stands in the world, like ice that rises from the ground |
 | `parts` | what hangs on the joints, see below |
 | `poses`, `ms` | `poses.idle(f)` returns the pose of drawing f, `ms.idle` lists how long each one shows. As many times as drawings. Movements may have any name |
@@ -60,7 +79,7 @@ A letter is a material. Its capital is the same material, lit.
 | `hops`, `floats` | `true` for bodies without steps, so the check does not look for feet |
 | `elbow`, `knees`, `soles`, `hands` | which way elbows and knees give, where soles stand at rest, joints that walk besides the feet |
 
-`part('joint', B()..., { name, when, set, pin })`. `when: 'tag'` shows it only while the pose has that tag, `'!tag'` only while it has not: open and closed mouths, a weapon that has been thrown. `when` knows one tag: with three faces give each its own tag, the calm one too, and set one of them in every pose. `set` turns the blocks once about `pin` before the joint moves them.
+`part('joint', B()..., { name, when, set, pin, away })`. `when: 'tag'` shows it only while the pose has that tag, `'!tag'` only while it has not: open and closed mouths, a weapon that has been thrown. `when` knows one tag: with three faces give each its own tag, the calm one too, and set one of them in every pose. `set` turns the blocks once about `pin` before the joint moves them. `away: [x, y, z]` is where the part goes when somebody pulls the blocks apart on the page; without it the part flies away from the middle.
 
 ## A pose
 
@@ -93,7 +112,8 @@ An object. Joints that are not named stay as built.
 | `biped({ hip, knee, neck, arm, elbow, hand, gap, wide })` | joints for two legs: root chest head hat, legR shinR, armR foreR handR held, the same with L and `off` for the far hand, skirt cape tail. Near side is R |
 | `arms({ up, low, skin, cuff, wide, arm, elbow, hand, thick, palm, holds })` | both arms as parts. `holds: 'R'`: that hand comes from `fist` |
 | `fist('R', 'held', [x, y, z], 's', 1.4)` | a closed hand that belongs to the weapon, at the same point as its `grip` |
-| `faced('head', B()..., o)` | a part typed facing the viewer, then turned on the neck |
+| `faced('head', B()..., o)` | a head built facing the viewer, then turned to look ahead (in 2D a little toward the viewer, so that both eyes show) |
+| `turnedAhead('chest', B()..., o)` | any other part built facing the viewer, turned to look ahead |
 | `both((s, z) => part('leg' + s, ...))` | near (`'R'`, 1) and far (`'L'`, -1) |
 | `soles(near, far)`, `knees(x)` | both feet flat at these places; both knees down, `knees(x, false)` only the near one |
 | `breath(rest, more)` | idle: one breath around the stance `rest` |

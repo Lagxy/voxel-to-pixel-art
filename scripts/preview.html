@@ -2,62 +2,130 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Block art preview</title>
+<title>Voxel to pixel art</title>
 <style>
-  :root { color-scheme: dark; --back: #1c1a28; --tile: #2a2a3c; --line: #4c4a62; --text: #e4ecf0; --soft: #a9b2c4; --mark: #e6b44a }
-  [hidden] { display: none !important }
-  * { box-sizing: border-box } body { margin: 0; background: var(--back); color: var(--text); font: 16px/1.5 system-ui, sans-serif }
-  header { position: sticky; top: 0; z-index: 1; display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; padding: 12px 16px; background: var(--back); border-bottom: 1px solid var(--line) }
-  #moves, #play { display: flex; flex-wrap: wrap; gap: 8px } label { display: flex; gap: 8px; align-items: center; color: var(--soft) }
-  button, select { min-height: 40px; padding: 0 14px; border: 1px solid var(--line); border-radius: 6px; background: var(--tile); color: var(--text); font: inherit; cursor: pointer }
-  button[aria-pressed=true] { background: var(--mark); border-color: var(--mark); color: #1c1a28 } :focus-visible { outline: 2px solid var(--mark); outline-offset: 2px }
-  main { display: flex; flex-wrap: wrap; gap: 12px; padding: 16px } figure { margin: 0; padding: 8px 8px 12px; border-radius: 8px; background: var(--tile); max-width: 100% }
-  canvas { display: block; max-width: 100%; margin: auto; image-rendering: pixelated } figcaption { width: 0; min-width: 100%; text-align: center } small { display: block; color: var(--soft) }
+  :root { color-scheme: light; --gold: #eeb546; --deep: #d9952f; --ink: #2b1a30; --cream: #fff3d6; --red: #a8322f }
+  * { box-sizing: border-box; min-width: 0 } [hidden] { display: none !important }
+  body { margin: 0; background: var(--gold); color: var(--ink); font: 16px/1.5 Verdana, system-ui, sans-serif; overflow-x: clip }
+  .band { padding: clamp(20px, 3vw, 40px) max(5vw, 16px) } .in { max-width: 1180px; margin: auto } .dark { background: var(--ink); color: var(--cream) }
+  h1, h2 { font-family: "Courier New", monospace; font-weight: 700; line-height: 1.1; margin: 0 } h1 { font-size: clamp(30px, 5vw, 46px) } h2 { font-size: 22px } p { margin: 6px 0 0; max-width: 62ch }
+  main { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px; margin-top: 20px } figure { margin: 0 } canvas { display: block; image-rendering: pixelated }
+  #sprite, #blocks { width: 100%; margin: 10px 0; cursor: grab; touch-action: pan-y } #sprite { background: var(--deep) } #sprite:active, #blocks:active { cursor: grabbing }
+  .wide { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 16px 40px; align-items: start } .wide h2 { flex: 1 0 100% } .help { flex: 1 1 280px }
+  ul { list-style: none; margin: 16px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px 16px } li { display: flex; align-items: center; gap: 10px }
+  li b { width: 32px; height: 32px; display: grid; place-items: center; color: #fff; text-shadow: 0 0 3px var(--ink), 0 0 3px var(--ink); font-family: "Courier New", monospace }
+  .type { position: relative; --c: clamp(15px, 2vw, 22px); background: var(--ink) } .type canvas { position: absolute; inset: 0; width: 100%; height: 100% }
+  textarea { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; resize: none; overflow: hidden; background: none; color: #fff; text-shadow: 0 0 3px var(--ink), 0 0 3px var(--ink);
+    font: 700 calc(var(--c) * .72)/var(--c) "Courier New", monospace; letter-spacing: calc(var(--c) - 1ch); text-indent: calc((var(--c) - 1ch) / 2); white-space: pre; caret-color: #fff }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center } label { display: flex; align-items: center; gap: 10px; flex: 1 1 200px; min-height: 44px; font-weight: 700 } input[type=range] { flex: 1; accent-color: var(--red); height: 44px }
+  button { font: inherit; font-weight: 700; min-height: 44px; padding: 0 16px; border: 0; background: var(--ink); color: var(--cream); cursor: pointer } button:hover, button[aria-pressed=true] { background: var(--red) }
+  .dark button { background: #46304c } .dark button:hover, .dark button[aria-pressed=true] { background: var(--red) } :focus-visible { outline: 3px solid var(--red); outline-offset: 3px } .dark :focus-visible { outline-color: var(--gold) }
+  .cells { display: flex; flex-wrap: wrap; gap: 4px; margin: 14px 0 32px } .cells button { padding: 0; background: none } .cells canvas { width: 96px }
+  #all { gap: 12px } #all button { padding: 8px; max-width: 100% } #all canvas { width: auto; max-width: 100%; margin: auto } #all span { display: block; font-size: 14px }
+  @media (max-width: 600px) { main { grid-template-columns: minmax(0, 1fr) } .wide { grid-column: auto } .type { --c: min(17px, 4.9vw) } }
 </style>
-<header>
-  <div id="moves" role="group" aria-label="Movement"></div>
-  <div id="play" role="group" aria-label="Playing"><button id="stop">Stop</button><button id="back" aria-label="One drawing back">◀</button><button id="on" aria-label="One drawing on">▶</button></div>
-  <label>Speed <select id="speed"><option value="1">normal<option value=".5">half<option value=".25">quarter</select></label>
-  <label>Size <select id="size"><option>1<option>2<option selected>3<option>4<option>6</select></label>
-  <label id="looks">Look <select id="look"></select></label>
-</header>
-<main></main>
-<script src="clips.js"></script>
+<div class="band"><div class="in">
+  <h1 id="name"></h1>
+  <p id="about"></p>
+  <main>
+    <figure>
+      <h2>Drawn as pixels</h2>
+      <canvas id="sprite" role="img"></canvas>
+      <div class="row" id="moves" role="group" aria-label="Movement"></div>
+      <div class="row"><label>Turn <input id="turn" type="range" min="0" max="39" value="5"></label><button id="spin" aria-pressed="false">Spin</button><button id="stop" aria-pressed="false">Stop</button></div>
+    </figure>
+    <figure>
+      <h2>Built in blocks</h2>
+      <canvas id="blocks" role="img"></canvas>
+      <label>Pull apart <input id="apart" type="range" min="0" max="100" value="35"></label>
+    </figure>
+    <section class="wide" id="letters" hidden>
+      <h2>Typed</h2>
+      <div class="type" id="grid"><canvas id="cells"></canvas><textarea id="typed" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" aria-label="The figure in letters, one letter a pixel"></textarea></div>
+      <div class="help"><p>Type over a letter and both drawings change.</p><ul id="key"></ul></div>
+    </section>
+  </main>
+</div></div>
+<div class="band dark"><div class="in">
+  <h2 id="count"></h2>
+  <p id="does"></p>
+  <div class="cells" id="frames"></div>
+  <h2>All around</h2>
+  <div class="cells" id="around"></div>
+  <section id="everybody"><h2>Everybody</h2><p>All play the chosen movement. Pick one to turn it above.</p><div class="cells" id="all"></div></section>
+</div></div>
+<script src="engine.js"></script>
+<script src="things.js"></script>
 <script>
-const $ = id => document.getElementById(id), make = (tag, up, text = '') => { const e = document.createElement(tag); e.textContent = text; up.append(e); return e; };
-const things = Object.entries(CLIPS).map(([name, c]) => {
-  const box = make('figure', document.querySelector('main')), canvas = make('canvas', box), text = make('figcaption', box, name), start = {}; let n = 0;
-  canvas.width = canvas.height = c.cell; canvas.setAttribute('role', 'img'); canvas.setAttribute('aria-label', name);
-  for (const [k, ms] of Object.entries(c.ms)) { start[k] = n; n += ms.length; }
-  return { ...c, name, canvas, pen: canvas.getContext('2d'), note: make('small', text), start, art: c.files.map(src => Object.assign(new Image(), { src })) };
-});
-const moves = [...new Set(things.flatMap(t => Object.keys(t.ms)))], many = Math.max(...things.map(t => t.files.length));
-let move = moves[0], still = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : null, clock = 0, last = 0;
-for (let i = 1; i <= many; i++) make('option', $('look'), i); $('looks').hidden = many < 2;
-const buttons = moves.map(k => { const b = make('button', $('moves'), k); b.onclick = () => { move = k; clock = 0; if (still !== null) still = 0; mark(); }; return b; });
-function mark() { buttons.forEach((b, i) => b.setAttribute('aria-pressed', moves[i] === move)); $('stop').textContent = still === null ? 'Stop' : 'Play'; for (const t of things) t.canvas.style.width = t.cell * $('size').value + 'px'; }
-$('stop').onclick = () => { still = still === null ? 0 : null; clock = 0; mark(); };
-const turn = by => () => { still = still === null ? 0 : still + by; mark(); }; $('on').onclick = turn(1); $('back').onclick = turn(-1); $('size').onchange = mark;
-// Idle and run go round. Everything else plays once, then the stance shows for a moment; who has fallen stays down.
-function now(t) {
-  const k = t.ms[move] ? move : Object.keys(t.ms)[0], ms = t.ms[k];
-  if (still !== null) { const f = (still % ms.length + ms.length) % ms.length; return [k, f, `drawing ${f}, ${ms[f]} ms${k === 'attack' && f === t.hit ? ', the blow' : ''}`]; }
-  const sum = ms.reduce((a, b) => a + b, 0), rest = k === 'idle' || k === 'run' ? 0 : 700; let at = clock % (sum + rest);
-  if (at >= sum) return k === 'attack' || k === 'hurt' ? [Object.keys(t.ms)[0], 0, ''] : [k, ms.length - 1, ''];
-  let f = 0; while (at >= ms[f]) at -= ms[f++]; return [k, f, ''];
-}
-function draw(time) {
-  clock += Math.min(100, time - last) * $('speed').value; last = time;
-  for (const t of things) {
-    const [k, f, text] = now(t), art = t.art[Math.min(t.art.length - 1, $('look').selectedIndex)], L = t.cell, pen = t.pen;
-    pen.clearRect(0, 0, L, L); pen.fillStyle = '#4c4a62'; pen.fillRect(0, t.foot + 1, L, 1);
-    // The ground passes at the speed of the run, so a sliding foot shows.
-    if (k === 'run' && t.pace) for (let x = -8; x < L + 8; x += 8) { const by = (still === null ? clock : t.ms.run.slice(0, f).reduce((a, b) => a + b, 0)) / 1000 * t.pace % 8; pen.fillRect(Math.round(x + (t.flip ? by : -by)), t.foot + 2, 3, 1); }
-    if (art.complete && art.naturalWidth) pen.drawImage(art, (t.start[k] + f) * L, 0, L, L, 0, 0, L, L);
-    const note = text || (move === 'attack' && t.does) || ''; if (t.note.textContent !== note) t.note.textContent = note;
+{
+  const $ = id => document.getElementById(id), STEPS = 40, calm = matchMedia('(prefers-reduced-motion: reduce)').matches, slug = n => n.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+  const el = (tag, up, text = '') => { const e = document.createElement(tag); e.textContent = text; up.append(e); return e; }, stage = $('sprite'), solidAt = (c, turn) => solid(c, turn * 360 / STEPS);
+  const show = (canvas, L, rgba) => { if (canvas.width !== L) canvas.width = canvas.height = L; canvas.getContext('2d').putImageData(new ImageData(rgba, L, L), 0, 0); };
+  let who = CAST.find(c => '#' + slug(c.name) === location.hash) || CAST.find(c => c.typed) || CAST[0], move = who.poses.attack && !calm ? 'attack' : 'idle', at = 0, spinning = false, stopped = calm, bones = [], next = 0, dirty = true, later = 0, room;
+  // The parts fly away from the middle, each in its own direction, unless a part says where to.
+  function apart(c) {
+    const mids = c.parts.map(p => { const q = p.hull.map(v => moved(p.ahead || p.set, v)); return [0, 1, 2].map(i => q.reduce((s, v) => s + v[i], 0) / (q.length || 1)); }), high = mids.reduce((s, m) => s + m[1], 0) / mids.length;
+    c.parts.forEach((p, i) => { if (!p.away) { const d = [mids[i][0], mids[i][1] - high, mids[i][2]], far = Math.hypot(...d) || 1; p.away = d.map(v => v / far * Math.min(9, 3 + far * .5) * c.cell / 48); } });
   }
-  requestAnimationFrame(draw);
+  // The stage shows just the room that the movements need, so that small figures are not lost in it.
+  function roomFor(c) {
+    const body = solid(c), foot = body.foot; let wide = 0, up = 0, down = 0;
+    for (const [k, ms] of Object.entries(clipsOf(c))) ms.forEach((_, f) => { const [pose, b] = settle(body, c.poses[k](f)); for (const p of body.parts) if (shown(p, { on: pose.on || [] })) { const m = mul(b[p.j], p.set); for (const v of p.hull) { const q = moved(m, v), far = Math.hypot(q[0], q[2]); wide = Math.max(wide, far); up = Math.max(up, q[1] + far / 2); down = Math.max(down, far / 2 - q[1]); } } });
+    const size = Math.min(body.cell, Math.ceil(Math.max(wide * 2, up + down) / 2) * 2 + 8); return { size, x: (body.cell - size) / 2, y: Math.round(Math.max(0, Math.min(body.cell - size, foot + (down - up) / 2 - size / 2))) };
+  }
+  const clips = () => clipsOf(who), turn = () => +$('turn').value;
+  function choose(c, keep) {
+    who = c; apart(c); room = roomFor(c); if (!clips()[move]) move = Object.keys(clips())[0];
+    if (!keep) { $('name').textContent = c.name; document.title = c.name; $('turn').value = c.flip ? 35 : 5; $('letters').hidden = !c.typed; $('about').textContent = (c.typed ? 'Typed, one letter for each pixel. The letters are cut into parts, each part becomes blocks, and the blocks are drawn as pixels again' : 'Built from small blocks and drawn as pixels') + ', from every side. Drag to turn.'; if (c.typed) letters(); history.replaceState(null, '', '#' + slug(c.name)); }
+    $('moves').replaceChildren(); for (const k of Object.keys(clips())) { const b = el('button', $('moves'), k); b.setAttribute('aria-pressed', k === move); b.onclick = () => play(k); }
+    for (const b of $('all').children) b.setAttribute('aria-pressed', b.dataset.name === c.name);
+    play(move);
+  }
+  function play(k) {
+    move = k; at = 0; next = 0; const ms = clips()[k], body = solid(who); bones = ms.map((_, f) => frame(body, k, f));
+    for (const b of $('moves').children) b.setAttribute('aria-pressed', b.textContent === k);
+    $('count').textContent = `${k}: ${ms.length} drawing${ms.length > 1 ? 's' : ''}`; $('does').textContent = k === 'attack' && who.does || ''; stage.setAttribute('aria-label', `${who.name}, ${k}`); $('blocks').setAttribute('aria-label', `${who.name} as blocks`);
+    $('frames').replaceChildren(); ms.forEach((m, f) => { const b = el('button', $('frames')); b.setAttribute('aria-label', `Drawing ${f}, ${m} ms`); b.title = `${f}: ${m} ms${k === 'attack' && f === (who.hit ?? 4) ? ', the blow' : ''}`; el('canvas', b); b.onclick = () => { at = f; hold(true); }; });
+    $('around').replaceChildren(); for (let i = 0; i < 8; i++) { const b = el('button', $('around')); b.setAttribute('aria-label', `Turned by ${i * 45} degrees`); el('canvas', b); b.onclick = () => { $('turn').value = i * 5; sides(); }; }
+    dirty = true; rows();
+  }
+  const hold = on => { stopped = on; next = 0; $('stop').textContent = on ? 'Play' : 'Stop'; dirty = true; later = setTimeout(rows, 60); }, spin = on => { spinning = on; $('spin').setAttribute('aria-pressed', on); };
+  // The stage turns at once, the rows of small drawings follow when the turning rests.
+  const sides = () => { dirty = true; clearTimeout(later); later = setTimeout(rows, 140); };
+  function rows() { const c = solidAt(who, turn()), held = stopped ? bones[Math.min(at, bones.length - 1)] : frame(c, Object.keys(clips())[0], 0); [...$('frames').children].forEach((b, f) => show(b.firstChild, c.cell, sprite(c, bones[f]))); [...$('around').children].forEach((b, i) => { const d = solidAt(who, i * 5); show(b.firstChild, d.cell, sprite(d, held)); }); }
+  function draw() {
+    dirty = false; const c = solidAt(who, turn()), L = c.cell, soft = document.createElement('canvas'), g = stage.getContext('2d'); show(soft, L, sprite(c, bones[at])); if (stage.width !== room.size) stage.width = stage.height = room.size;
+    g.setTransform(1, 0, 0, 1, -room.x, -room.y); g.clearRect(0, 0, L, L); g.fillStyle = '#94572f'; const wide = c.cell * .11; for (let y = 0; y < L; y++) for (let x = 0; x < L; x++) if (Math.hypot(x + .5 - L / 2, (y + .5 - c.foot) * 2) < wide) g.fillRect(x, y, 1, 1); g.drawImage(soft, 0, 0);
+    const S = 352, zoom = S / (room.size + 10), { col, edge } = raster(c, S, S, zoom, (c.foot - room.y + 5) * zoom, bones[at], $('apart').value / 100), RGB = colours(c.look), img = new ImageData(S, S);
+    col.forEach((v, k) => { if (v >= 0) { const m = edge[k] ? .84 : 1; img.data.set([...RGB[v].map(q => q * m), 255], k * 4); } }); $('blocks').width = $('blocks').height = S; $('blocks').getContext('2d').putImageData(img, 0, 0);
+    [...$('frames').children].forEach((b, f) => { b.style.background = f === at ? 'var(--red)' : ''; }); [...$('around').children].forEach((b, i) => { b.style.background = i * 5 === turn() ? 'var(--red)' : ''; });
+  }
+  // The letters. Typing builds the figure anew.
+  const known = ch => ch === '.' || code(ch) >= 0;
+  function letters() {
+    const rows = who.typed.trim().split('\n'), W = Math.max(...rows.map(r => r.length)), used = [...new Set(rows.join('').replace(/\./g, ''))].sort(), RGB = colours(who.look);
+    $('grid').style.width = `calc(var(--c) * ${W})`; $('grid').style.height = `calc(var(--c) * ${rows.length})`; $('cells').width = W; $('cells').height = rows.length; if (document.activeElement !== $('typed')) $('typed').value = rows.join('\n');
+    const g = $('cells').getContext('2d'); rows.forEach((r, y) => [...r].forEach((ch, x) => { if (ch !== '.' && known(ch)) { g.fillStyle = `rgb(${RGB[code(ch) * 5 + 2]})`; g.fillRect(x, y, 1, 1); } }));
+    $('key').replaceChildren(); for (const ch of used) if (known(ch)) { const li = el('li', $('key')), b = el('b', li, ch); b.style.background = `rgb(${RGB[code(ch) * 5 + 2]})`; li.append(who.look?.[ch.toLowerCase()] || MATERIALS[ch.toLowerCase()] || 'deep fire'); }
+  }
+  $('typed').oninput = () => { const text = $('typed').value.split('\n').map(r => [...r].map(ch => known(ch) ? ch : '.').join('')).join('\n'); if (!/[^.\s]/.test(text)) return; try { Object.assign(who, make(who.name, { ...who.given, typed: text })); } catch { return; } letters(); choose(who, true); };
+  $('turn').oninput = () => { spin(false); sides(); }; $('apart').oninput = () => { dirty = true; }; $('spin').onclick = () => spin(!spinning); $('stop').onclick = () => hold(!stopped);
+  for (const c of [stage, $('blocks')]) { let from = null; c.onpointerdown = e => { from = [e.clientX, turn()]; c.setPointerCapture(e.pointerId); spin(false); }; c.onpointermove = e => { if (from) { const v = ((from[1] + Math.round((e.clientX - from[0]) / 9)) % STEPS + STEPS) % STEPS; if (v !== turn()) { $('turn').value = v; sides(); } } }; c.onpointerup = c.onpointercancel = () => { from = null; }; }
+  // Everybody at once. Each drawing is made when it is first needed and kept.
+  const wall = CAST.map(c => { const b = el('button', $('all')), canvas = el('canvas', b), body = solid(c); el('span', b, c.name); b.dataset.name = c.name; canvas.width = canvas.height = body.cell; canvas.style.width = body.cell * 2 + 'px'; b.onclick = () => { choose(c); scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' }); }; return { c, body, canvas, kept: {}, seen: '' }; });
+  $('everybody').hidden = CAST.length < 2;
+  // Idle and run go round. Everything else plays once, then the stance shows for a moment; who has fallen stays down.
+  function playing(c, time) { const all = clipsOf(c), k = all[move] ? move : Object.keys(all)[0], ms = all[k], sum = ms.reduce((a, b) => a + b, 0), rest = k === 'idle' || k === 'run' ? 0 : 700; let t = stopped ? 0 : time % (sum + rest); if (t >= sum) return k === 'attack' || k === 'hurt' ? [Object.keys(all)[0], 0] : [k, ms.length - 1]; let f = 0; while (t >= ms[f]) t -= ms[f++]; return [k, f]; }
+  let clock = 0, last = 0, turned = 0;
+  function tick(time) {
+    const by = Math.min(200, time - last); last = time; if (!stopped) clock += by;
+    if (!stopped && (next -= by) <= 0) { const ms = clips()[move], loop = move === 'idle' || move === 'run'; if (at < ms.length - 1 || loop || next < -700) { at = (at + 1) % ms.length; next = ms[at]; dirty = true; } }
+    if (spinning && (turned += by) > 120) { turned = 0; $('turn').value = (turn() + 1) % STEPS; sides(); }
+    if (dirty) draw();
+    let made = 0; for (const w of wall) { const [k, f] = playing(w.c, clock), id = k + f; if (id === w.seen) continue; if (!w.kept[id]) { if (made > 1) continue; made++; w.kept[id] = sprite(w.body, frame(w.body, k, f)); } w.seen = id; show(w.canvas, w.body.cell, w.kept[id]); }
+    requestAnimationFrame(tick);
+  }
+  hold(stopped); choose(who); requestAnimationFrame(tick);
 }
-mark(); requestAnimationFrame(draw);
 </script>
 </html>
