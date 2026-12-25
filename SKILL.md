@@ -1,10 +1,10 @@
 ---
-name: voxel-rendered-pixel-art
+name: voxel-to-pixel-art
 description: Makes pixel art for games by building things out of small blocks (voxels) in code and rendering them to pixels - heroes, monsters, bosses, animals, flyers, objects, icons - with idle, run, attack, hurt and fall animations, finished sprite sheets and a preview page. Everything comes out in one look (same light, outline, five-tone materials and scale), so a whole cast matches. Use this whenever the user wants pixel art, a sprite, a sprite sheet, an animated character or enemy, a run cycle or attack animation, game icons or props, or more art in the style of earlier pieces, and also when their sprites look stiff, weak, bent, inconsistent or all attack the same way, even if they never mention voxels or blocks. Not for turning photos into pixels, real 3D models, vector art or whole background scenes.
 compatibility: Needs Node.js 18 or newer (no packages) and a way to look at rendered PNG files.
 ---
 
-# Voxel-rendered pixel art
+# Voxel to pixel art
 
 Build each thing out of small blocks in code. The engine in this folder turns the blocks into pixels: it does the light, the shading, the outline and the smears. That is why everything made with it matches, and why the engine is used as it is. Pixels drawn by hand, by an image generator or by a renderer of your own will not fit beside the rest.
 

@@ -1,4 +1,4 @@
-# Voxel-rendered pixel art
+# Voxel to pixel art
 
 A skill for Claude that makes pixel art for games: heroes, monsters, bosses, animals, objects and icons, with idle, run, attack, hurt and fall animations.
 
@@ -13,13 +13,13 @@ You need [Node.js](https://nodejs.org) 18 or newer. There are no other packages.
 Claude Code on macOS or Linux:
 
 ```bash
-git clone https://github.com/Lagxy/voxel-to-pixel-art ~/.claude/skills/voxel-rendered-pixel-art
+git clone https://github.com/Lagxy/voxel-to-pixel-art ~/.claude/skills/voxel-to-pixel-art
 ```
 
 Claude Code on Windows (PowerShell):
 
 ```powershell
-git clone https://github.com/Lagxy/voxel-to-pixel-art "$HOME\.claude\skills\voxel-rendered-pixel-art"
+git clone https://github.com/Lagxy/voxel-to-pixel-art "$HOME\.claude\skills\voxel-to-pixel-art"
 ```
 
 Any other AI that can run code and look at pictures: clone the repository and tell it to follow `SKILL.md`.
