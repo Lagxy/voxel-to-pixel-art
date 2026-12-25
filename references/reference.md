@@ -59,19 +59,19 @@ Set the cuts on their joints with `turnedAhead(joint, cut(...))`, heads with `fa
 
 | Field | Meaning |
 |---|---|
-| `cell` | picture size of the 2D view, 48 unless you say so. 96 for bosses, 24 or 32 for icons. The 3D picture is a third larger, because a weapon can point anywhere: 48 gives 64, 96 gives 128, 24 gives 32 |
-| `yaw` | below 0 (-.5): **built from the side**, forward is x. Above 0 (.4 to .75): **built from the front**, forward is z: objects, faces on legs, flyers with spread wings. The size of the number only counts in 2D, where it turns the thing a little toward the viewer |
-| `flip: true` | faces left in 2D; in 3D single pictures show it from the left. Never mirror a picture in the game instead, the light would change sides |
-| `dx`, `foot` | 2D only: moves everything to the right, to make room for a long blow; the row the soles stand on (43 of 48, 88 of 96) |
+| `cell` | size, 48 unless you say so. 96 for giants, 24 or 32 for icons. The picture is a third larger, because an arm or a tool can point anywhere: 48 gives 64, 96 gives 128, 24 gives 32. In the side view it is exactly this size |
+| `yaw` | below 0 (-.5): **built from the side**, forward is x. Above 0 (.4 to .75): **built from the front**, forward is z: objects, faces on legs, flyers with spread wings. The size of the number only counts in the side view, where it turns the thing a little toward the viewer |
+| `flip: true` | looks left. Never mirror a finished picture instead, the light would change sides |
+| `dx`, `foot` | side view only: moves everything to the right, to make room for a long reach; the row the soles stand on (43 of 48, 88 of 96) |
 | `typed` | the letters of a figure typed once, see above |
-| `rim: false` | no cream line around this one in 3D |
+| `rim: false` | no cream line around this one |
 | `joints` | `{ name: [parent, [x, y, z]] }`, parents first. The point is where it turns. `null` as parent: it stands in the world, like ice that rises from the ground |
 | `parts` | what hangs on the joints, see below |
 | `poses`, `ms` | `poses.idle(f)` returns the pose of drawing f, `ms.idle` lists how long each one shows. As many times as drawings. Movements may have any name |
-| `hit`, `does` | the drawing of the blow (4), the attack in words for the preview page |
+| `hit`, `does` | the drawing of the blow (4), and the attack in words, for the page |
 | `pace` | how fast the ground passes, `pace(STEP, ms)` or a number, blocks a second |
-| `grip` | `{ R: { on: 'held', at: [x, y, z] }, L: ... }` keeps hands on a weapon. `when: 'tag'` only while that tag is on |
-| `free: ['held']` | its place follows the parent, its angle does not. `level` does that for `r` alone |
+| `grip` | `{ R: { on: 'held', at: [x, y, z] }, L: ... }` keeps hands on what they hold. `when: 'tag'` only while that tag is on |
+| `free: ['held']` | its place follows the parent, its angle does not: for what hangs or stands upright. `level` does that for `r` alone |
 | `edges` | `[{ j: 'held', from, to, ch, thin }]`, the line that leaves a smear. `thin` 0 to 1: how fast the tail narrows |
 | `lamps` | `[{ j, at, r, flash }]` lights blocks within r. With `flash` only while the pose has `flare` |
 | `lines` | `pose => [{ a: ['joint', point], b: ['joint', point], ch }]`: strings, ropes, chains |
@@ -79,7 +79,7 @@ Set the cuts on their joints with `turnedAhead(joint, cut(...))`, heads with `fa
 | `hops`, `floats` | `true` for bodies without steps, so the check does not look for feet |
 | `elbow`, `knees`, `soles`, `hands` | which way elbows and knees give, where soles stand at rest, joints that walk besides the feet |
 
-`part('joint', B()..., { name, when, set, pin, away })`. `when: 'tag'` shows it only while the pose has that tag, `'!tag'` only while it has not: open and closed mouths, a weapon that has been thrown. `when` knows one tag: with three faces give each its own tag, the calm one too, and set one of them in every pose. `set` turns the blocks once about `pin` before the joint moves them. `away: [x, y, z]` is where the part goes when somebody pulls the blocks apart on the page; without it the part flies away from the middle.
+`part('joint', B()..., { name, when, set, pin, away })`. `when: 'tag'` shows it only while the pose has that tag, `'!tag'` only while it has not: open and closed mouths, something that has been thrown. `when` knows one tag: with three faces give each its own tag, the calm one too, and set one of them in every pose. `set` turns the blocks once about `pin` before the joint moves them. `away: [x, y, z]` is where the part goes when somebody pulls the blocks apart on the page; without it the part flies away from the middle.
 
 ## A pose
 
@@ -92,14 +92,14 @@ An object. Joints that are not named stay as built.
 | `joint: { w }` | roll. Above 0 the top comes toward the viewer |
 | `joint: { s }` | spin about its own shaft, to turn an axe blade |
 | `joint: { x, y, z }`, `{ k }`, `{ g }` | shift, stretch upward, grow |
-| `joint: { loose: 1 }` | placed in the world, not on its parent. For weapons that lead or have been dropped |
+| `joint: { loose: 1 }` | placed in the world, not on its parent. For what leads the hand, or has been dropped |
 | `joint: { loose: 1, rest: h }` | lies h above the ground, whatever its angle |
 | `feet: { R, L }` | near and far foot `[forward, up, pitch, z]` from where it stands at rest. Pitch above 0 lifts the toes. Animals: `fr`, `fl`, `br`, `bl` |
 | `palms: { R, L }` | puts bare hands on a point `[x, y, z]` |
 | `slideR`, `slideL` | moves a hand along the shaft |
-| `on: ['tag']` | tags for `when`. `freeR`, `freeL` let go of the weapon |
+| `on: ['tag']` | tags for `when`. `freeR`, `freeL` open the hand and let go |
 | `ground: h` | lifts or lowers the body until its lowest block is h above the ground. For lying bodies |
-| `touch: [r1, r2]` | turns the weapon between two angles until it meets the ground |
+| `touch: [r1, r2]` | turns what is held between two angles until it meets the ground |
 | `cut: 2`, `by: 'joint'` | smear from two drawings back, only from that joint. Needs `edges` |
 | `burst: [{ j, at, ch, size, hollow, low }]` | sparks from a point. `hollow` leaves the tips only, for the drawing after. `low` runs along the ground. `j: 'air'` takes world coordinates |
 | `dust: [{ j, at, size, age }]` | dust on the ground. `age: 0`, then 1 in the next drawing |
@@ -111,9 +111,10 @@ An object. Joints that are not named stay as built.
 |---|---|
 | `biped({ hip, knee, neck, arm, elbow, hand, gap, wide })` | joints for two legs: root chest head hat, legR shinR, armR foreR handR held, the same with L and `off` for the far hand, skirt cape tail. Near side is R |
 | `arms({ up, low, skin, cuff, wide, arm, elbow, hand, thick, palm, holds })` | both arms as parts. `holds: 'R'`: that hand comes from `fist` |
-| `fist('R', 'held', [x, y, z], 's', 1.4)` | a closed hand that belongs to the weapon, at the same point as its `grip` |
-| `faced('head', B()..., o)` | a head built facing the viewer, then turned to look ahead (in 2D a little toward the viewer, so that both eyes show) |
+| `fist('R', 'held', [x, y, z], 's', 1.4)` | a closed hand that belongs to the thing it holds, at the same point as its `grip` |
+| `faced('head', B()..., o)` | a head built facing the viewer, then turned to look ahead. In the side view it stays a little toward the viewer, so that both eyes show |
 | `turnedAhead('chest', B()..., o)` | any other part built facing the viewer, turned to look ahead |
+| `facing('off', 'ahead', B()..., o)` | something with a front: shield, book, tray, sign. Built facing the viewer around the point of its joint, turned the way it is used, and kept that way whatever the arm does. Ways: `ahead`, `back` to whoever holds it, `reader` back and half up, `up`, `down`, `near` to the viewer, `far` away. `r`, `t`, `w` in a pose still turn it from there |
 | `both((s, z) => part('leg' + s, ...))` | near (`'R'`, 1) and far (`'L'`, -1) |
 | `soles(near, far)`, `knees(x)` | both feet flat at these places; both knees down, `knees(x, false)` only the near one |
 | `breath(rest, more)` | idle: one breath around the stance `rest` |

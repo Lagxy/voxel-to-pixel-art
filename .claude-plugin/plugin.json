@@ -1,0 +1,7 @@
+{
+  "name": "voxel-to-pixel-art",
+  "description": "Pixel art of anything, typed or built from small blocks in code: turned to every side, or as a flat side view with side-view.",
+  "author": { "name": "Lagxy" },
+  "repository": "https://github.com/Lagxy/voxel-to-pixel-art",
+  "skills": ["./", "./side-view"]
+}

@@ -1,4 +1,4 @@
-// Goblin: the shortest complete fighter. x is forward, y up, z toward the viewer; the soles stand on y = 0.
+// Goblin: the shortest complete figure. x is forward, y up, z toward the viewer; the soles stand on y = 0.
 const TROT = { long: 9, high: 2.6, down: .42, toe: .3, kick: .6 };
 cast('Goblin', {
   does: 'lunges and thrusts the spear', flip: true, pal: { s: 'moss' },

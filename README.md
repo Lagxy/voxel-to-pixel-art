@@ -1,56 +1,67 @@
 # Voxel to pixel art
 
-A skill for Claude that makes animated pixel art for games. A figure is typed in letters or built from small blocks, and drawn as pixels from any side.
+A skill for Claude that makes pixel art of anything: people, animals, plants, objects, buildings, icons. A thing is typed in letters or built from small blocks in code, and the blocks are drawn as pixels. Light, outline, shading and scale come from one engine, so everything you make with it matches.
 
-[![The lantern keeper three times: typed as letters, built in blocks that come apart, and drawn as pixels, turning around](assets/keeper.png)](https://lagxy.github.io/voxel-to-pixel-art/)
+There are two commands.
 
-### [Try him yourself](https://lagxy.github.io/voxel-to-pixel-art/)
+## `/voxel-to-pixel-art`
 
-Drag him around, pull his blocks apart, make him walk and strike, or type over his letters and watch him change. The other examples are there too.
+Seen from above and turned to every side.
 
-## 3D first, 2D when you ask
+![The lantern keeper three times, typed as letters, built in blocks and drawn as pixels. He turns around while he stands, runs, attacks, is hurt and falls](assets/keeper.png)
 
-Everything comes in 3D: seen from above, turned to eight sides, ready for a top-down game. Say "2D" or "side view", and the same figures come flat from the side:
+## `/voxel-to-pixel-art:side-view`
 
-![Eleven figures in the side view: they breathe, run and strike](assets/side-view.png)
+Seen flat from the side.
 
-Light, outline, shading and scale come from one engine, so everything you make with it matches.
+![Fifteen figures and things from the side. The figures stand, run, attack, are hurt and fall, a scholar turns a page, a chest opens, a fire burns](assets/side-view.png)
 
 ## Install
 
 You need [Node.js](https://nodejs.org) 18 or newer. There are no other packages.
 
-Claude Code on macOS or Linux:
+In Claude Code:
+
+```
+/plugin marketplace add Lagxy/voxel-to-pixel-art
+/plugin install voxel-to-pixel-art@lagxy
+```
+
+Or clone it into your skills folder, which gives you the same two commands:
 
 ```bash
 git clone https://github.com/Lagxy/voxel-to-pixel-art ~/.claude/skills/voxel-to-pixel-art
 ```
 
-Claude Code on Windows (PowerShell):
+On Windows, in PowerShell:
 
 ```powershell
 git clone https://github.com/Lagxy/voxel-to-pixel-art "$HOME\.claude\skills\voxel-to-pixel-art"
 ```
 
-Any other AI that can run code and look at pictures: clone the repository and tell it to follow `SKILL.md`.
+Any other AI that can run code and look at pictures: clone the repository and tell it to follow `SKILL.md`, or `side-view/SKILL.md` for the side view.
 
 ## Use
 
-Say what you want:
+Type a command and say what you want:
 
-- "Make a beekeeper and a locked chest for my farming game."
-- "I need five goblins with different weapons for a 2D side-scroller."
-- "My knight looks stiff when he attacks. Redraw him."
+```
+/voxel-to-pixel-art a beekeeper with a smoker in one hand and a honey jar in the other
+/voxel-to-pixel-art:side-view a street musician who plays the harp
+```
 
-You get a page first, where you can turn every figure and see all of them move. After your OK you have one sprite sheet per thing, with a row for each side, plus a file with the length of every drawing, the moment the blow lands, and the walking speed.
+Or just say it, without a command: "I need a small pixel art bakery and a baker who carries a tray."
+
+You get a page first, where everything moves and, with the first command, can be turned. After your OK you have one sprite sheet per thing, plus a file with the length of every drawing. Say which movements you want. If you don't, figures get idle, run, attack, hurt and fall, and peaceful ones get something they do instead of the last three.
 
 ## What is inside
 
 | | |
 |---|---|
-| `SKILL.md` | the way of working, the rules for shapes and movement, a table of faults and fixes |
+| `SKILL.md` | the way of working, the rules for shapes, for things held and worn, and for movement, and a table of faults and fixes |
+| `side-view/SKILL.md` | what is different from the side |
 | `references/reference.md` | every block call, field and helper |
-| `examples/` | 14 finished things to start from |
+| `examples/` | 16 finished things to start from |
 | `scripts/` | the engine, the tool and the preview pages |
 
 To look at the examples on your own computer:
@@ -59,4 +70,4 @@ To look at the examples on your own computer:
 node scripts/kit.mjs bake out --from examples
 ```
 
-Then open `out/index.html`. Add `--2d` for the side view.
+Then open `out/index.html`. Add `--side-view` to see them from the side.

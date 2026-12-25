@@ -1,0 +1,6 @@
+{
+  "name": "lagxy",
+  "description": "Pixel art of anything, typed or built from small blocks in code.",
+  "owner": { "name": "Lagxy" },
+  "plugins": [{ "name": "voxel-to-pixel-art", "source": "./", "description": "Pixel art of anything, typed or built from small blocks in code: turned to every side, or as a flat side view." }]
+}

@@ -281,9 +281,9 @@ function frame(c, clip, f) {
 const shown = (p, bones) => !p.when || (p.when[0] === '!' ? !bones.on.includes(p.when.slice(1)) : bones.on.includes(p.when));
 
 // Two ways to look at a thing. Both give the same thing back with a camera.
-// solid: in 3D, from well above, turned to any side: 0 looks at the viewer, 90 to the right, 180 away. Weapons point everywhere, so the picture is a third larger.
+// solid: from well above, turned to any side: 0 looks at the viewer, 90 to the right, 180 away. An arm can point anywhere, so the picture is a third larger.
 const solid = (c, turn = c.flip ? 315 : 45) => ({ ...c, parts: c.parts.map(p => p.ahead ? { ...p, set: p.ahead } : p), solid: true, tilt: .5, soft: 0, cell: Math.ceil(c.cell / 6) * 8, foot: Math.ceil(c.cell / 6) * 6, dx: 0, way: 1, angle: (c.yaw < 0 ? -Math.PI / 2 : 0) + turn * Math.PI / 180 });
-// flat: the 2D side view, nearly level, all soles on one line. flip faces left.
+// flat: the side view, nearly level, all soles on one line. flip faces left.
 const flat = c => ({ ...c, solid: false, tilt: .22, soft: Math.round(c.cell * .083 + 1), foot: c.foot ?? Math.round(c.cell * .9375 - 2), way: c.flip ? -1 : 1, angle: c.yaw }); // foot: the row the soles stand on, 43 of 48, 88 of 96
 const LIGHT = [-.5, .72, .48];
 function raster(c, W, H, scale, foot, bones, apart = 0) {
@@ -334,7 +334,7 @@ function sprite(c, bones, pal) {
   const L = c.cell, W = L * SS, big = raster(c, W, W, SS, c.foot * SS, bones), N = L * L, RGB = colours(pal || c.look);
   const col = new Int16Array(N).fill(-1), dep = new Float32Array(N), pid = new Int16Array(N).fill(-2), out = new Uint8ClampedArray(N * 4);
   const isGlow = LETTERS.map(k => GLOWING.includes(k)), votes = new Uint16Array(LETTERS.length * 5);
-  // A glow counts more than its neighbours, and in 3D so does k, or eyes get lost at an angle.
+  // A glow counts more than its neighbours, and from above so does k, or eyes get lost at an angle.
   const weight = LETTERS.map((k, i) => isGlow[i] ? 30 : c.solid && k === 'k' ? 26 : 20);
   for (let k = 0; k < N; k++) {
     votes.fill(0); let hits = 0, best = 0;
@@ -364,7 +364,7 @@ function sprite(c, bones, pal) {
 // Things ----------------------------------------------------------------------
 const CAST = [];
 // A part: joint, blocks and how it is set on the joint (turned about a pin before the joint moves it).
-// ahead: how it is set in 3D, where a part typed from the front has to look straight ahead.
+// ahead: how it is set when seen from all sides, where a part typed from the front has to look straight ahead.
 const part = (j, blocks, o = {}) => ({ j, m: blocks.m, name: o.name || j, when: o.when, away: o.away, grip: o.grip, set: o.set ? bend(o.pin || [0, 0, 0], o.set) : STILL, ahead: o.ahead && bend([0, 0, 0], { ...o.set, t: Math.PI / 2 }) });
 // Directions to look for the outermost blocks of a part: densely in the picture plane, where nearly all turning happens.
 const ROUND = [...Array.from({ length: 24 }, (_, i) => [Math.cos(i * Math.PI / 12), Math.sin(i * Math.PI / 12), 0]), [0, 1, 1], [0, 1, -1], [0, -1, 1], [0, -1, -1], [0, 0, 1], [0, 0, -1], [1, -1, 1], [1, -1, -1], [-1, -1, 1], [-1, -1, -1]];
@@ -387,6 +387,8 @@ function make(name, given) {
       if (v) p.hull.push(v.map(n => n + .5));
     }
   }
+  // A thing with a front turns about its joint and has an angle of its own. The side view shows a little more of the front than there is to see.
+  for (const p of c.parts) if (p.way) { const turn = part => bend(c.joints[p.j][1], { t: (p.way.t || 0) * Math.PI / 2 * part, w: (p.way.w || 0) * Math.PI / 2 }); p.set = turn(Math.abs(p.way.t) === 1 ? .83 : 1); p.ahead = turn(1); if (c.joints[p.j][0] && !c.free?.includes(p.j)) c.free = [...(c.free || []), p.j]; }
   // looks: the same body in other colours, each a change of pal.
   c.looks = c.looks?.map(l => ({ ...c.pal, ...l })); c.look = c.looks?.[0] || c.pal;
   c.faces = skin(c); return c;
@@ -452,10 +454,14 @@ const arms = ({ up, low = up, skin = 's', cuff, wide = 5.5, arm = 13, elbow = 10
 });
 
 // Shared by people --------------------------------------------------------------------
-// Heads are typed from the front and then turned on the neck: ahead in 3D, a little toward the viewer in the side view.
+// Heads are typed from the front and then turned on the neck: ahead, or a little toward the viewer in the side view.
 const FACE = 1.05, faced = (j, blocks, o = {}) => part(j, blocks, { set: { t: FACE }, pin: [.5, 0, 0], ahead: true, ...o });
 // Any other part typed from the front, turned to look ahead.
 const turnedAhead = (j, blocks, o = {}) => part(j, blocks, { set: { t: Math.PI / 2 }, ...o });
+// Something held or worn that has a front: a shield, a book, a tray, a sign, a mirror. Build it around the point of its joint with the front to the viewer, then say
+// where the front has to look: 'ahead', 'back' at the bearer, 'reader' (back and up, like an open book), 'up', 'down', 'near', 'far'. It keeps looking there, whatever the arm does.
+const WAYS = { ahead: { t: 1 }, back: { t: -1 }, reader: { t: -1, w: -.5 }, up: { t: -1, w: -1 }, down: { t: 1, w: 1 }, near: {}, far: { t: 2 } };
+const facing = (j, way, blocks, o = {}) => { if (!WAYS[way]) throw Error(`facing: "${way}" is no way to look; there are ${Object.keys(WAYS).join(', ')}`); return { ...part(j, blocks, o), way: WAYS[way] }; };
 const both = (f) => [f('R', 1), f('L', -1)];
 // Fallen forward, flat on the ground.
 const prone = (q, o = {}) => ({ root: { x: -5, r: -q }, legR: { r: -.06 }, legL: { r: .14 }, armR: { r: 2.4 }, armL: { r: 2.1 }, ground: 0, ...o });

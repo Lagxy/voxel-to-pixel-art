@@ -5,14 +5,14 @@
 //   node kit.mjs board  out.png 3                           stance, wind-up, blow and after it, for everybody
 //   node kit.mjs check                                      cut-off edges, feet, loops, typing mistakes
 //   node kit.mjs bake   out                                 finished sheets, clips.js and a page to turn and play them
-// Everything is drawn in 3D. --2d: the flat side view instead.
+// Everything can be turned to every side. --side-view: seen flat from the side instead.
 // --turn 90: the side to show, 0 looks at the viewer, 90 to the right, 180 away. --sides 8: how many sides bake draws. --no-rim: without the cream line around.
 // --from folder: where the things are defined (default: things). --clips idle,run: only these movements. --share 0/4: a quarter of the work, so that four can run side by side.
 import fs from 'node:fs';
 import vm from 'node:vm';
 import zlib from 'node:zlib';
 const args = process.argv.slice(2), flag = name => { const i = args.indexOf('--' + name); return i >= 0 && !!args.splice(i, 1); }, opt = name => { const i = args.indexOf('--' + name); return i < 0 ? '' : args.splice(i, 2)[1]; };
-const twoD = flag('2d'), rim = !flag('no-rim'), turn = opt('turn'), sides = twoD ? 1 : Math.max(1, +(opt('sides') || 8));
+const level = flag('side-view'), rim = !flag('no-rim'), turn = opt('turn'), sides = level ? 1 : Math.max(1, +(opt('sides') || 8));
 const from = opt('from') || 'things', only = opt('clips').split(',').filter(Boolean), [part, parts] = (opt('share') || '0/1').split('/').map(Number), [command, ...rest] = args;
 if (!command) { console.log(fs.readFileSync(new URL(import.meta.url), 'utf8').split('\n').filter(l => l.startsWith('//')).slice(0, 10).join('\n')); process.exit(); }
 if (!fs.existsSync(from)) { console.log(`There is no folder "${from}" here. Write your first thing into things/<name>.js, or name a folder with --from.`); process.exit(1); }
@@ -20,7 +20,7 @@ if (!fs.existsSync(from)) { console.log(`There is no folder "${from}" here. Writ
 const defined = fs.readdirSync(from).filter(f => f.endsWith('.js')).sort().map(f => `${from}/${f}`);
 for (const f of [new URL('engine.js', import.meta.url), ...defined]) vm.runInThisContext(fs.readFileSync(f, 'utf8'), { filename: f.pathname || f });
 const K = vm.runInThisContext('({ CAST, clipsOf, sprite, frame, solid, flat, settle, mul, moved })');
-const mine = K.CAST.filter((_, i) => i % parts === part), look = (c, t = turn === '' ? undefined : +turn) => twoD ? K.flat(c) : { ...K.solid(c, t), rim }, size = c => look(c).cell, draw = (c, k, f, t) => { const v = look(c, t); return K.sprite(v, K.frame(v, k, f)); }, slug = n => n.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+const mine = K.CAST.filter((_, i) => i % parts === part), look = (c, t = turn === '' ? undefined : +turn) => level ? K.flat(c) : { ...K.solid(c, t), rim }, size = c => look(c).cell, draw = (c, k, f, t) => { const v = look(c, t); return K.sprite(v, K.frame(v, k, f)); }, slug = n => n.toLowerCase().replace(/[^a-z0-9]+/g, '-');
 const find = n => K.CAST.find(c => c.name === n) || (() => { throw Error(`no "${n}" in ${from}; there are: ${K.CAST.map(c => c.name).join(', ')}`); })();
 
 function png(file, W, H, px) {
@@ -33,7 +33,7 @@ function png(file, W, H, px) {
 // rows of drawings, enlarged, on a plain ground
 function board(file, rows, z) {
   const tall = rows.map(r => Math.max(...r.map(q => q.L))), W = Math.max(...rows.map(r => r.reduce((n, q) => n + q.L, 0))) * z, H = tall.reduce((a, b) => a + b, 0) * z, px = new Uint8ClampedArray(W * H * 4);
-  for (let i = 0; i < W * H; i++) px.set(twoD ? [42, 42, 60, 255] : [217, 149, 47, 255], i * 4);
+  for (let i = 0; i < W * H; i++) px.set(level ? [42, 42, 60, 255] : [217, 149, 47, 255], i * 4);
   let Y = 0; rows.forEach((r, j) => { let X = 0; for (const { L, s } of r) { for (let y = 0; y < L * z; y++) for (let x = 0; x < L * z; x++) { const k = ((y / z | 0) * L + (x / z | 0)) * 4; if (s[k + 3]) px.set(s.subarray(k, k + 4), ((Y + y + (tall[j] - L) * z) * W + X + x) * 4); } X += L * z; } Y += tall[j] * z; });
   png(file, W, H, px); console.log(`${file}: ${W} x ${H}`);
 }
@@ -42,12 +42,12 @@ const box = (px, L) => { let x0 = L, x1 = -1, y0 = L, y1 = -1; for (let k = 0; k
 const POSE = 'feet palms arc ground touch on slideR slideL cut by burst dust flare'.split(' '), TURNS = 'r t w s k g x y z loose rest'.split(' '), HELPED = 'root chest head hat cape tail skirt armR armL foreR foreL legR legL shinR shinL held off'.split(' ');
 function check(c) {
   const notes = [], view = look(c), L = view.cell, foot = view.foot, clips = K.clipsOf(c), px = {}; let n = 0;
-  const edge = s => { const [x0, x1, y0, y1] = box(s, L); return x1 < 0 ? 'empty' : x0 <= 0 || y0 <= 0 || x1 >= L - 1 || y1 >= L - 1 ? 'cut off at the edge of the picture' : twoD && y1 > foot + 2 ? `${y1 - foot} rows below the ground` : ''; };
+  const edge = s => { const [x0, x1, y0, y1] = box(s, L); return x1 < 0 ? 'empty' : x0 <= 0 || y0 <= 0 || x1 >= L - 1 || y1 >= L - 1 ? 'cut off at the edge of the picture' : level && y1 > foot + 2 ? `${y1 - foot} rows below the ground` : ''; };
   for (const [k, ms] of Object.entries(clips)) px[k] = ms.map((_, f) => {
     n++; const bones = K.frame(view, k, f), wrong = {}; let first;
-    for (const a of twoD ? [0] : [...Array(8).keys()].map(i => i * 45)) { const s = K.sprite(twoD ? view : look(c, a), bones), w = edge(s); if (w) (wrong[w] ||= []).push(a); if (a === (twoD ? 0 : 45)) first = s; }
-    for (const w in wrong) notes.push(`${k}:${f} is ${w}` + (twoD || wrong[w].length === 8 ? '' : ` at --turn ${wrong[w].join(', ')}`));
-    if (!twoD) { let low = 9; for (const p of view.parts) if (!p.when || (p.when[0] === '!' ? !bones.on.includes(p.when.slice(1)) : bones.on.includes(p.when))) { const m = K.mul(bones[p.j], p.set); for (const v of p.hull) low = Math.min(low, K.moved(m, v)[1]); } if (low < -2) notes.push(`${k}:${f} sinks ${Math.round(-low)} blocks into the ground`); }
+    for (const a of level ? [0] : [...Array(8).keys()].map(i => i * 45)) { const s = K.sprite(level ? view : look(c, a), bones), w = edge(s); if (w) (wrong[w] ||= []).push(a); if (a === (level ? 0 : 45)) first = s; }
+    for (const w in wrong) notes.push(`${k}:${f} is ${w}` + (level || wrong[w].length === 8 ? '' : ` at --turn ${wrong[w].join(', ')}`));
+    if (!level) { let low = 9; for (const p of view.parts) if (!p.when || (p.when[0] === '!' ? !bones.on.includes(p.when.slice(1)) : bones.on.includes(p.when))) { const m = K.mul(bones[p.j], p.set); for (const v of p.hull) low = Math.min(low, K.moved(m, v)[1]); } if (low < -2) notes.push(`${k}:${f} sinks ${Math.round(-low)} blocks into the ground`); }
     return first;
   });
   // Names nobody reads are typing mistakes. Helpers such as breath() also move hat, cape and the like where there are none.
@@ -78,21 +78,21 @@ else if (command === 'check') { const bad = mine.reduce((n, c) => n + (check(c) 
 else if (command === 'bake') {
   const out = rest[0] || 'out', list = {}; fs.mkdirSync(out, { recursive: true });
   for (const c of K.CAST) {
-    const view = look(c, 90), L = view.cell, clips = K.clipsOf(c), names = (c.looks || [c.look]).map((_, i) => slug(c.name) + (c.looks ? `-${i + 1}` : '') + '.png'), front = px => { const [x0, x1] = box(px, L); return twoD && c.flip ? L / 2 - x0 : x1 + 1 - L / 2; };
+    const view = look(c, 90), L = view.cell, clips = K.clipsOf(c), names = (c.looks || [c.look]).map((_, i) => slug(c.name) + (c.looks ? `-${i + 1}` : '') + '.png'), front = px => { const [x0, x1] = box(px, L); return level && c.flip ? L / 2 - x0 : x1 + 1 - L / 2; };
     if (mine.includes(c)) {
       const all = Object.entries(clips).flatMap(([k, ms]) => ms.map((_, f) => K.frame(view, k, f))), W = L * all.length;
       (c.looks || [c.look]).forEach((pal, i) => { const px = new Uint8ClampedArray(W * L * sides * 4); for (let a = 0; a < sides; a++) { const v = look(c, a * 360 / sides); all.forEach((bones, n) => { const s = K.sprite(v, bones, pal); for (let y = 0; y < L; y++) px.set(s.subarray(y * L * 4, (y + 1) * L * 4), ((a * L + y) * W + n * L) * 4); }); } png(`${out}/${names[i]}`, W, L * sides, px); });
     }
-    list[c.name] = { ...(c.does ? { does: c.does } : {}), files: names, cell: L, foot: view.foot, ...(twoD ? { flip: !!c.flip } : { sides }), ms: clips, ...(clips.attack ? { hit: c.hit ?? 4, reach: front(draw(c, 'attack', c.hit ?? 4, 90)) } : {}), body: front(draw(c, Object.keys(clips)[0], 0, 90)), ...(c.pace ? { pace: +(c.pace * (twoD && c.yaw < 0 ? Math.cos(c.yaw) : 1)).toFixed(1) } : {}) };
+    list[c.name] = { ...(c.does ? { does: c.does } : {}), files: names, cell: L, foot: view.foot, ...(level ? { flip: !!c.flip } : { sides }), ms: clips, ...(clips.attack ? { hit: c.hit ?? 4, reach: front(draw(c, 'attack', c.hit ?? 4, 90)) } : {}), body: front(draw(c, Object.keys(clips)[0], 0, 90)), ...(c.pace ? { pace: +(c.pace * (level && c.yaw < 0 ? Math.cos(c.yaw) : 1)).toFixed(1) } : {}) };
   }
   if (part === 0) {
     fs.writeFileSync(`${out}/clips.js`, `// does: the attack in words. files: the sheets, one per look. Drawings run from left to right, in the order of ms.
-// ${twoD ? 'One row. flip: faces left.' : 'sides: the rows. The first looks at the viewer, each next one is turned a step further to the right (viewer, right, away, left).'}
-// cell: size of one drawing. foot: the row ${twoD ? 'the soles stand on' : 'its middle stands on; it turns around that point'}. ms: how long each drawing shows. hit: the drawing of attack on which the blow lands.
+// ${level ? 'One row. flip: faces left.' : 'sides: the rows. The first looks at the viewer, each next one is turned a step further to the right (viewer, right, away, left).'}
+// cell: size of one drawing. foot: the row ${level ? 'the soles stand on' : 'its middle stands on; it turns around that point'}. ms: how long each drawing shows. hit: the drawing of attack on which the blow lands.
 // pace: ground speed of run, blocks (pixels at size 1) a second. reach, body: how far the blow and the body stick out in front.
 const CLIPS = ` + JSON.stringify(list, null, 1).replace(/\n\s+(?=[\d\]])/g, ' ').replace(/\[\s+/g, '[') + ';\n');
     const copy = (f, to) => fs.copyFileSync(new URL(f, import.meta.url), `${out}/${to}`);
-    if (twoD) copy('preview-2d.html', 'index.html');
+    if (level) copy('preview-side.html', 'index.html');
     else { copy('preview.html', 'index.html'); copy('engine.js', 'engine.js'); fs.writeFileSync(`${out}/things.js`, defined.map(f => fs.readFileSync(f, 'utf8')).join('\n') + (rim ? '' : '\nfor (const c of CAST) c.rim = false;\n')); }
   }
   console.log(`${out}: ${Object.keys(list).length} things. Open ${out}/index.html`);

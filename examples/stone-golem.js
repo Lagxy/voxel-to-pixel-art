@@ -1,4 +1,4 @@
-// Stone golem, a boss: boulder shoulders, a cold light in the chest. Drives its fist straight ahead.
+// Stone golem, a giant: boulder shoulders, a cold light in the chest. Drives its fist straight ahead.
 const TRUDGE = { long: 19, high: 5, down: .56, toe: .2, kick: .25 };
 cast('Stone Golem', {
   does: 'drives a fist straight ahead', cell: 96, flip: true, dx: 3, pal: { z: 'stone', a: 'iron', j: 'moss' }, pace: pace(TRUDGE, 125),
